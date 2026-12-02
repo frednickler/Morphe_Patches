@@ -1,3 +1,9 @@
+## [1.3.0](https://github.com/frednickler/Morphe_Patches/compare/v1.2.0...v1.3.0) (2026-12-02)
+
+### ✨ New Features
+
+* **surfforecast:** add Surf-Forecast (com.snowfore.surfforecast.com 3.0.2) Pro & Ad-Free patch ([5952592](https://github.com/frednickler/Morphe_Patches/commit/59525926769b26d2781ad78044b7c4ee84d7837c))
+
 ## [1.2.0](https://github.com/frednickler/Morphe_Patches/compare/v1.1.1...v1.2.0) (2026-12-02)
 
 ### ✨ New Features
