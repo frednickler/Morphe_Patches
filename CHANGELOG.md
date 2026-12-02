@@ -1,3 +1,9 @@
+## [1.1.0](https://github.com/frednickler/Morphe_Patches/compare/v1.0.4...v1.1.0) (2026-12-02)
+
+### ✨ New Features
+
+* add Surfline (com.surfline.android 13.3.2) Premium Plus patch ([de5899e](https://github.com/frednickler/Morphe_Patches/commit/de5899eef7786d3f27006b20a420b3304d3fbd87))
+
 ## [1.0.4](https://github.com/frednickler/Morphe_Patches/compare/v1.0.3...v1.0.4) (2026-12-02)
 
 ### 🐛 Bug Fixes

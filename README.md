@@ -41,7 +41,7 @@ Direct URL: **https://morphe.software/add-source?github=frednickler/Morphe_Patch
 ## 🩹 Patches List
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.0.4](https://github.com/frednickler/Morphe_Patches/releases/tag/v1.0.4)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;6 patches total
+> **[v1.1.0](https://github.com/frednickler/Morphe_Patches/releases/tag/v1.1.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;7 patches total
 <details open>
 <summary>📦 Into the Dead 2&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
 <br>
@@ -72,6 +72,21 @@ Direct URL: **https://morphe.software/add-source?github=frednickler/Morphe_Patch
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Free IAP](#free-iap) | Unlocks all in-app purchases, Clams, Perfect Storm, and Frequent Flyer subscriptions for free. |  |
+
+</details>
+
+<details open>
+<summary>📦 Surfline&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 13.3.2 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Unlock Premium](#unlock-premium) | Unlocks Surfline Premium Plus client-side features (16-day forecasts, ad-free cams, premium UI). |  |
 
 </details>
 

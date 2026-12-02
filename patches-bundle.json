@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-02T04:26:38",
-  "description": "## [1.0.4](https://github.com/frednickler/Morphe_Patches/compare/v1.0.3...v1.0.4) (2026-12-02)\n\n### 🐛 Bug Fixes\n\n* merge standalone APKs, 16KB zipalign, and set extractNativeLibs=true ([14fa95e](https://github.com/frednickler/Morphe_Patches/commit/14fa95eff5dd52c9dc835732dfdd8375b43cf2fd))",
-  "download_url": "https://github.com/frednickler/Morphe_Patches/releases/download/v1.0.4/patches-1.0.4.mpp",
+  "created_at": "2026-12-02T10:19:00",
+  "description": "## [1.1.0](https://github.com/frednickler/Morphe_Patches/compare/v1.0.4...v1.1.0) (2026-12-02)\n\n### ✨ New Features\n\n* add Surfline (com.surfline.android 13.3.2) Premium Plus patch ([de5899e](https://github.com/frednickler/Morphe_Patches/commit/de5899eef7786d3f27006b20a420b3304d3fbd87))",
+  "download_url": "https://github.com/frednickler/Morphe_Patches/releases/download/v1.1.0/patches-1.1.0.mpp",
   "signature_download_url": "",
-  "version": "1.0.4"
+  "version": "1.1.0"
 }
