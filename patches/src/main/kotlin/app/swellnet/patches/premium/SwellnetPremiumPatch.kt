@@ -434,8 +434,8 @@ private fun buildCustomerInfoMapInV5Smali(): String {
         invoke-virtual {v1, v0, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 
         const-string v0, "latestPurchaseDateMillis"
-        const-wide v2, $PURCHASE_MILLIS
-        invoke-static {v2, v3}, Ljava/lang/Double;->valueOf(D)Ljava/lang/Double;
+        const-wide v10, $PURCHASE_MILLIS
+        invoke-static {v10, v11}, Ljava/lang/Double;->valueOf(D)Ljava/lang/Double;
         move-result-object v2
         invoke-virtual {v1, v0, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 
@@ -444,8 +444,8 @@ private fun buildCustomerInfoMapInV5Smali(): String {
         invoke-virtual {v1, v0, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 
         const-string v0, "originalPurchaseDateMillis"
-        const-wide v2, $PURCHASE_MILLIS
-        invoke-static {v2, v3}, Ljava/lang/Double;->valueOf(D)Ljava/lang/Double;
+        const-wide v10, $PURCHASE_MILLIS
+        invoke-static {v10, v11}, Ljava/lang/Double;->valueOf(D)Ljava/lang/Double;
         move-result-object v2
         invoke-virtual {v1, v0, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 
@@ -454,8 +454,8 @@ private fun buildCustomerInfoMapInV5Smali(): String {
         invoke-virtual {v1, v0, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 
         const-string v0, "expirationDateMillis"
-        const-wide v2, $EXPIRATION_MILLIS
-        invoke-static {v2, v3}, Ljava/lang/Double;->valueOf(D)Ljava/lang/Double;
+        const-wide v10, $EXPIRATION_MILLIS
+        invoke-static {v10, v11}, Ljava/lang/Double;->valueOf(D)Ljava/lang/Double;
         move-result-object v2
         invoke-virtual {v1, v0, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 
@@ -535,8 +535,8 @@ private fun buildCustomerInfoMapInV5Smali(): String {
         invoke-virtual {v2, v0, v1}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 
         const-string v0, "purchaseDateMillis"
-        const-wide v1, $PURCHASE_MILLIS
-        invoke-static {v1, v2}, Ljava/lang/Double;->valueOf(D)Ljava/lang/Double;
+        const-wide v10, $PURCHASE_MILLIS
+        invoke-static {v10, v11}, Ljava/lang/Double;->valueOf(D)Ljava/lang/Double;
         move-result-object v1
         invoke-virtual {v2, v0, v1}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 
@@ -545,8 +545,8 @@ private fun buildCustomerInfoMapInV5Smali(): String {
         invoke-virtual {v2, v0, v1}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 
         const-string v0, "originalPurchaseDateMillis"
-        const-wide v1, $PURCHASE_MILLIS
-        invoke-static {v1, v2}, Ljava/lang/Double;->valueOf(D)Ljava/lang/Double;
+        const-wide v10, $PURCHASE_MILLIS
+        invoke-static {v10, v11}, Ljava/lang/Double;->valueOf(D)Ljava/lang/Double;
         move-result-object v1
         invoke-virtual {v2, v0, v1}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 
@@ -555,8 +555,8 @@ private fun buildCustomerInfoMapInV5Smali(): String {
         invoke-virtual {v2, v0, v1}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 
         const-string v0, "expirationDateMillis"
-        const-wide v1, $EXPIRATION_MILLIS
-        invoke-static {v1, v2}, Ljava/lang/Double;->valueOf(D)Ljava/lang/Double;
+        const-wide v10, $EXPIRATION_MILLIS
+        invoke-static {v10, v11}, Ljava/lang/Double;->valueOf(D)Ljava/lang/Double;
         move-result-object v1
         invoke-virtual {v2, v0, v1}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 
@@ -607,8 +607,8 @@ private fun buildCustomerInfoMapInV5Smali(): String {
         invoke-virtual {v5, v0, v1}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 
         const-string v0, "latestExpirationDateMillis"
-        const-wide v1, $EXPIRATION_MILLIS
-        invoke-static {v1, v2}, Ljava/lang/Double;->valueOf(D)Ljava/lang/Double;
+        const-wide v10, $EXPIRATION_MILLIS
+        invoke-static {v10, v11}, Ljava/lang/Double;->valueOf(D)Ljava/lang/Double;
         move-result-object v1
         invoke-virtual {v5, v0, v1}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 
@@ -617,8 +617,8 @@ private fun buildCustomerInfoMapInV5Smali(): String {
         invoke-virtual {v5, v0, v1}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 
         const-string v0, "firstSeenMillis"
-        const-wide v1, $PURCHASE_MILLIS
-        invoke-static {v1, v2}, Ljava/lang/Double;->valueOf(D)Ljava/lang/Double;
+        const-wide v10, $PURCHASE_MILLIS
+        invoke-static {v10, v11}, Ljava/lang/Double;->valueOf(D)Ljava/lang/Double;
         move-result-object v1
         invoke-virtual {v5, v0, v1}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 
@@ -631,8 +631,8 @@ private fun buildCustomerInfoMapInV5Smali(): String {
         invoke-virtual {v5, v0, v1}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 
         const-string v0, "requestDateMillis"
-        const-wide v1, $PURCHASE_MILLIS
-        invoke-static {v1, v2}, Ljava/lang/Double;->valueOf(D)Ljava/lang/Double;
+        const-wide v10, $PURCHASE_MILLIS
+        invoke-static {v10, v11}, Ljava/lang/Double;->valueOf(D)Ljava/lang/Double;
         move-result-object v1
         invoke-virtual {v5, v0, v1}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 
@@ -649,8 +649,8 @@ private fun buildCustomerInfoMapInV5Smali(): String {
         invoke-virtual {v5, v0, v1}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 
         const-string v0, "originalPurchaseDateMillis"
-        const-wide v1, $PURCHASE_MILLIS
-        invoke-static {v1, v2}, Ljava/lang/Double;->valueOf(D)Ljava/lang/Double;
+        const-wide v10, $PURCHASE_MILLIS
+        invoke-static {v10, v11}, Ljava/lang/Double;->valueOf(D)Ljava/lang/Double;
         move-result-object v1
         invoke-virtual {v5, v0, v1}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 
@@ -666,8 +666,8 @@ private fun buildCustomerInfoMapInV5Smali(): String {
         new-instance v9, Ljava/util/HashMap;
         invoke-direct {v9}, Ljava/util/HashMap;-><init>()V
         const-string v0, "$PRODUCT_ID"
-        const-wide v1, $EXPIRATION_MILLIS
-        invoke-static {v1, v2}, Ljava/lang/Double;->valueOf(D)Ljava/lang/Double;
+        const-wide v10, $EXPIRATION_MILLIS
+        invoke-static {v10, v11}, Ljava/lang/Double;->valueOf(D)Ljava/lang/Double;
         move-result-object v1
         invoke-virtual {v9, v0, v1}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
         const-string v0, "allExpirationDatesMillis"
@@ -685,8 +685,8 @@ private fun buildCustomerInfoMapInV5Smali(): String {
         new-instance v9, Ljava/util/HashMap;
         invoke-direct {v9}, Ljava/util/HashMap;-><init>()V
         const-string v0, "$PRODUCT_ID"
-        const-wide v1, $PURCHASE_MILLIS
-        invoke-static {v1, v2}, Ljava/lang/Double;->valueOf(D)Ljava/lang/Double;
+        const-wide v10, $PURCHASE_MILLIS
+        invoke-static {v10, v11}, Ljava/lang/Double;->valueOf(D)Ljava/lang/Double;
         move-result-object v1
         invoke-virtual {v9, v0, v1}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
         const-string v0, "allPurchaseDatesMillis"
@@ -808,8 +808,8 @@ private fun buildOfferingMapInV4Smali(includePriceFields: Boolean): String {
     val priceFields = if (includePriceFields) {
         """
         const-string v0, "price"
-        const-wide/16 v2, 0x0
-        invoke-static {v2, v3}, Ljava/lang/Double;->valueOf(D)Ljava/lang/Double;
+        const-wide/16 v10, 0x0
+        invoke-static {v10, v11}, Ljava/lang/Double;->valueOf(D)Ljava/lang/Double;
         move-result-object v2
         invoke-virtual {v1, v0, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 
