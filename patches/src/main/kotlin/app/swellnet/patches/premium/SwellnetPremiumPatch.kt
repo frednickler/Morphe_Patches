@@ -10,24 +10,27 @@ import app.swellnet.patches.shared.Constants.COMPATIBILITY_SWELLNET
 /**
  * **Swellnet — Premium / Swellnet Pro Unlock (`com.app.swellnet` v5.3.1)**
  *
- * Swellnet is built on React Native (Hermes bytecode) and checks subscription entitlements via
- * RevenueCat (`react-native-purchases` -> `RNPurchasesModule` -> `CommonKt` -> `CustomerInfoFactory`).
- * Rather than patching compiled Hermes bytecode, this patch intercepts all three Java/Kotlin layers
- * of the RevenueCat stack:
+ * Swellnet is built on React Native (Hermes bytecode) and checks in-app subscription entitlements
+ * via RevenueCat (`react-native-purchases` 10.5.0 -> `RNPurchasesModule` -> `CommonKt` -> `CustomerInfoFactory`).
+ * This patch intercepts all three Java/Kotlin layers of the RevenueCat stack:
  *
  * 1. **Core JSON Layer (`CustomerInfoFactory`)**:
- *    Injects active `"Swellnet Pro"` / `"swellnet_pro"` / `"pro"` / `"premium"` entitlements and
- *    a `"swellnet_pro_yearly"` subscription expiring in `2099-01-01T00:00:00Z` into both
- *    `buildCustomerInfo(JSONObject, ...)` and `buildCustomerInfo(HTTPResult)`.
+ *    Ensures `request_date`, `subscriber.first_seen`, `subscriber.original_app_user_id`,
+ *    `subscriber.non_subscriptions`, `subscriber.entitlements`, and `subscriber.subscriptions`
+ *    are all populated with active `"Swellnet Pro"` / `"swellnet_pro"` entitlements expiring
+ *    in `2099-01-01T00:00:00Z` before `CustomerInfoFactory` parses them.
  * 2. **Hybrid Common Layer (`CommonKt`)**:
- *    Short-circuits `getCustomerInfo`, `restorePurchases`, `logIn`, `logOut`, `syncPurchases`,
- *    `getOfferings`, `syncAttributesAndOfferingsIfNeeded`, `getCurrentOfferingForPlacement`,
- *    `canMakePayments`, `purchasePackage`, `purchaseProduct`, and `purchaseSubscriptionOption`
- *    so React Native receives consistent, valid entitlement & offering maps immediately.
- * 3. **React Native Promise Layer (`RNPurchasesModule`)**:
- *    Directly converts synthesized Java `HashMap` payloads into `WritableNativeMap` via
- *    `Arguments.makeNativeMap(...)` and resolves the JS `Promise` on `getCustomerInfo`,
- *    `restorePurchases`, `purchasePackage`, `purchaseProduct`, and `purchaseSubscriptionOption`.
+ *    Short-circuits `getCustomerInfo`, `restorePurchases`, `logIn` (returning `{customerInfo, created}`),
+ *    `logOut`, `syncPurchases`, `getOfferings`, `syncAttributesAndOfferingsIfNeeded`,
+ *    `getCurrentOfferingForPlacement`, `canMakePayments`, `purchasePackage`, `purchaseProduct`,
+ *    and `purchaseSubscriptionOption`.
+ * 3. **React Native Module Layer (`RNPurchasesModule`)**:
+ *    Converts synthesized Java `HashMap` payloads into React Native `WritableMap` using
+ *    RevenueCat's own `RNPurchasesConverters.convertMapToWriteableMap(...)` (matching
+ *    `RNPurchasesModule.java`) and resolves JS `Promise`s directly on `getCustomerInfo`,
+ *    `restorePurchases`, `syncPurchasesForResult`, `logIn`, `logOut`, `getOfferings`,
+ *    `getCurrentOfferingForPlacement`, `purchasePackage`, `purchaseProduct`, and
+ *    `purchaseSubscriptionOption`.
  *
  * See `apps/swellnet/README.md` for architecture notes and version-update instructions.
  */
@@ -65,7 +68,7 @@ val swellnetPremiumPatch = bytecodePatch(
         // -------------------------------------------------------------------
         patchExpandedMethod(GetCustomerInfoBridgeFingerprint) { buildFakeCustomerInfoOnResultSmali("p0") }
         patchExpandedMethod(RestorePurchasesBridgeFingerprint) { buildFakeCustomerInfoOnResultSmali("p0") }
-        patchExpandedMethod(LogInBridgeFingerprint) { buildFakeCustomerInfoOnResultSmali("p1") }
+        patchExpandedMethod(LogInBridgeFingerprint) { buildFakeLogInOnResultSmali("p1") }
         patchExpandedMethod(LogOutBridgeFingerprint) { buildFakeCustomerInfoOnResultSmali("p0") }
         patchExpandedMethod(SyncPurchasesBridgeFingerprint) { buildFakeCustomerInfoOnResultSmali("p0") }
 
@@ -99,6 +102,27 @@ val swellnetPremiumPatch = bytecodePatch(
         // Layer 3: RNPurchasesModule direct React Native Promise resolution
         // Instance methods: p0 = `this`, so the trailing Promise parameter is p{size}.
         // -------------------------------------------------------------------
+        patchExpandedMethod(RNPurchasesGetCustomerInfoFingerprint, logMatch = true) { method ->
+            buildFakePromiseCustomerInfoSmali("p${method.parameters.size}")
+        }
+        patchExpandedMethod(RNPurchasesRestorePurchasesFingerprint, logMatch = true) { method ->
+            buildFakePromiseCustomerInfoSmali("p${method.parameters.size}")
+        }
+        patchExpandedMethod(RNPurchasesSyncPurchasesForResultFingerprint, logMatch = true) { method ->
+            buildFakePromiseCustomerInfoSmali("p${method.parameters.size}")
+        }
+        patchExpandedMethod(RNPurchasesLogOutFingerprint, logMatch = true) { method ->
+            buildFakePromiseCustomerInfoSmali("p${method.parameters.size}")
+        }
+        patchExpandedMethod(RNPurchasesLogInFingerprint, logMatch = true) { method ->
+            buildFakePromiseLogInSmali("p${method.parameters.size}")
+        }
+        patchExpandedMethod(RNPurchasesGetOfferingsFingerprint, logMatch = true) { method ->
+            buildFakePromiseOfferingsSmali("p${method.parameters.size}")
+        }
+        patchExpandedMethod(RNPurchasesGetCurrentOfferingForPlacementFingerprint, logMatch = true) { method ->
+            buildFakePromiseCurrentOfferingSmali("p${method.parameters.size}")
+        }
         patchExpandedMethod(RNPurchasesPurchasePackageFingerprint, logMatch = true) { method ->
             buildFakePromisePurchaseResultSmali("p${method.parameters.size}")
         }
@@ -107,12 +131,6 @@ val swellnetPremiumPatch = bytecodePatch(
         }
         patchExpandedMethod(RNPurchasesPurchaseSubscriptionOptionFingerprint, logMatch = true) { method ->
             buildFakePromisePurchaseResultSmali("p${method.parameters.size}")
-        }
-        patchExpandedMethod(RNPurchasesGetCustomerInfoFingerprint, logMatch = true) { method ->
-            buildFakePromiseCustomerInfoSmali("p${method.parameters.size}")
-        }
-        patchExpandedMethod(RNPurchasesRestorePurchasesFingerprint, logMatch = true) { method ->
-            buildFakePromiseCustomerInfoSmali("p${method.parameters.size}")
         }
     }
 }
@@ -123,6 +141,7 @@ val swellnetPremiumPatch = bytecodePatch(
 
 private const val PRIMARY_ENTITLEMENT = "Swellnet Pro"
 private const val PRODUCT_ID = "swellnet_pro_yearly"
+private const val PREPAID_PRODUCT_ID = "swellnet_pro.prepaid_199_24"
 private const val TX_ID = "swellnet_tx_001"
 private const val PURCHASE_ISO = "2024-01-01T00:00:00Z"
 private const val PURCHASE_MILLIS = "1704067200000.0"
@@ -150,18 +169,19 @@ private val ENTITLEMENT_ALIASES = listOf(
 )
 
 private val SUBSCRIPTION_ALIASES = listOf(
-    "swellnet_pro_yearly",
+    PRODUCT_ID,
+    PREPAID_PRODUCT_ID,
     "swellnet_pro",
     "pro",
 )
 
 /**
- * Clones a matched method with +10 scratch local registers (`v0..v9`), replaces it in its
+ * Clones a matched method with +12 scratch local registers (`v0..v11`), replaces it in its
  * defining class, and prepends the Smali instructions returned by [smaliProvider].
  */
 private fun BytecodePatchContext.patchExpandedMethod(
     fingerprint: Fingerprint,
-    additionalRegisters: Int = 10,
+    additionalRegisters: Int = 12,
     logMatch: Boolean = false,
     smaliProvider: (com.android.tools.smali.dexlib2.iface.Method) -> String,
 ) {
@@ -182,12 +202,21 @@ private fun BytecodePatchContext.patchExpandedMethod(
 
 /**
  * Generates Smali that mutates a `org.json.JSONObject` held in [bodyReg] in place,
- * injecting active `subscriber.entitlements`, `subscriber.subscriptions`, and
- * `active_entitlements` before RevenueCat parses it.
+ * ensuring all required `CustomerInfoFactory` keys (`request_date`, `subscriber.first_seen`,
+ * `subscriber.non_subscriptions`, `subscriber.entitlements`, `subscriber.subscriptions`) exist.
  */
 private fun buildCustomerInfoJsonMutationSmali(bodyReg: String): String = """
     if-eqz $bodyReg, :morphe_skip
 
+    # Ensure root "request_date" exists (CustomerInfoFactory.buildCustomerInfo requires it)
+    const-string v0, "request_date"
+    invoke-virtual {$bodyReg, v0}, Lorg/json/JSONObject;->has(Ljava/lang/String;)Z
+    move-result v1
+    if-nez v1, :morphe_has_req_date
+    const-string v1, "$PURCHASE_ISO"
+    invoke-virtual {$bodyReg, v0, v1}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
+
+    :morphe_has_req_date
     # Ensure root "subscriber" JSONObject exists
     const-string v0, "subscriber"
     invoke-virtual {$bodyReg, v0}, Lorg/json/JSONObject;->optJSONObject(Ljava/lang/String;)Lorg/json/JSONObject;
@@ -200,6 +229,34 @@ private fun buildCustomerInfoJsonMutationSmali(bodyReg: String): String = """
     invoke-virtual {$bodyReg, v3, v0}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
     :morphe_has_sub_root
+    # Ensure subscriber.first_seen exists
+    const-string v3, "first_seen"
+    invoke-virtual {v0, v3}, Lorg/json/JSONObject;->has(Ljava/lang/String;)Z
+    move-result v1
+    if-nez v1, :morphe_has_first_seen
+    const-string v1, "$PURCHASE_ISO"
+    invoke-virtual {v0, v3, v1}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
+
+    :morphe_has_first_seen
+    # Ensure subscriber.original_app_user_id exists
+    const-string v3, "original_app_user_id"
+    invoke-virtual {v0, v3}, Lorg/json/JSONObject;->has(Ljava/lang/String;)Z
+    move-result v1
+    if-nez v1, :morphe_has_orig_uid
+    const-string v1, "swellnet_user"
+    invoke-virtual {v0, v3, v1}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
+
+    :morphe_has_orig_uid
+    # Ensure subscriber.non_subscriptions exists (CustomerInfoFactory calls getJSONObject("non_subscriptions"))
+    const-string v3, "non_subscriptions"
+    invoke-virtual {v0, v3}, Lorg/json/JSONObject;->optJSONObject(Ljava/lang/String;)Lorg/json/JSONObject;
+    move-result-object v1
+    if-nez v1, :morphe_has_non_subs
+    new-instance v1, Lorg/json/JSONObject;
+    invoke-direct {v1}, Lorg/json/JSONObject;-><init>()V
+    invoke-virtual {v0, v3, v1}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
+
+    :morphe_has_non_subs
     const-string v3, "is_sandbox"
     const/4 v1, 0x0
     invoke-virtual {v0, v3, v1}, Lorg/json/JSONObject;->put(Ljava/lang/String;Z)Lorg/json/JSONObject;
@@ -297,6 +354,9 @@ private fun buildCustomerInfoJsonMutationSmali(bodyReg: String): String = """
     const-string v5, "$PRODUCT_ID"
     invoke-virtual {v3, v5, v4}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
+    const-string v5, "$PREPAID_PRODUCT_ID"
+    invoke-virtual {v3, v5, v4}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
+
     # Ensure root active_entitlements JSONArray contains "Swellnet Pro" and "pro"
     const-string v3, "active_entitlements"
     invoke-virtual {$bodyReg, v3}, Lorg/json/JSONObject;->optJSONArray(Ljava/lang/String;)Lorg/json/JSONArray;
@@ -320,8 +380,11 @@ private fun buildCustomerInfoJsonMutationSmali(bodyReg: String): String = """
 """.trimIndent()
 
 /**
- * Generates shared Smali constructing a full RevenueCat `CustomerInfo` `HashMap` in register `v5`.
- * Uses local registers `v0..v6` (requires >= 7 local registers).
+ * Generates shared Smali constructing a full RevenueCat `CustomerInfo` `HashMap` in register `v5`,
+ * matching all 20 keys produced by `CustomerInfoMapperKt.map(CustomerInfo)` and all 20 keys
+ * produced by `EntitlementInfoMapperKt.map(EntitlementInfo)`.
+ *
+ * Uses local registers `v0..v9` (requires >= 10 local registers).
  */
 private fun buildCustomerInfoMapInV5Smali(): String {
     val entPuts = ENTITLEMENT_ALIASES.joinToString("\n\n") { key ->
@@ -346,7 +409,7 @@ private fun buildCustomerInfoMapInV5Smali(): String {
     }
 
     return """
-        # 1. Single EntitlementInfo map (v1)
+        # 1. Single EntitlementInfo map (v1) matching EntitlementInfoMapperKt.map
         new-instance v1, Ljava/util/HashMap;
         invoke-direct {v1}, Ljava/util/HashMap;-><init>()V
 
@@ -410,6 +473,19 @@ private fun buildCustomerInfoMapInV5Smali(): String {
 
         const-string v0, "isSandbox"
         sget-object v2, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;
+        invoke-virtual {v1, v0, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+
+        const-string v0, "unsubscribeDetectedAt"
+        const/4 v2, 0x0
+        invoke-virtual {v1, v0, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+
+        const-string v0, "unsubscribeDetectedAtMillis"
+        invoke-virtual {v1, v0, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+
+        const-string v0, "billingIssueDetectedAt"
+        invoke-virtual {v1, v0, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+
+        const-string v0, "billingIssueDetectedAtMillis"
         invoke-virtual {v1, v0, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 
         const-string v0, "ownershipType"
@@ -510,7 +586,7 @@ private fun buildCustomerInfoMapInV5Smali(): String {
 
         $subMapPuts
 
-        # 7. Root CustomerInfo map (v5)
+        # 7. Root CustomerInfo map (v5) matching all 20 keys from CustomerInfoMapperKt.map
         new-instance v5, Ljava/util/HashMap;
         invoke-direct {v5}, Ljava/util/HashMap;-><init>()V
 
@@ -560,16 +636,91 @@ private fun buildCustomerInfoMapInV5Smali(): String {
         move-result-object v1
         invoke-virtual {v5, v0, v1}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 
+        const-string v0, "originalApplicationVersion"
+        const/4 v1, 0x0
+        invoke-virtual {v5, v0, v1}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+
         const-string v0, "managementURL"
         const-string v1, "https://swellnet.com"
         invoke-virtual {v5, v0, v1}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+
+        const-string v0, "originalPurchaseDate"
+        const-string v1, "$PURCHASE_ISO"
+        invoke-virtual {v5, v0, v1}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+
+        const-string v0, "originalPurchaseDateMillis"
+        const-wide v1, $PURCHASE_MILLIS
+        invoke-static {v1, v2}, Ljava/lang/Double;->valueOf(D)Ljava/lang/Double;
+        move-result-object v1
+        invoke-virtual {v5, v0, v1}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+
+        # allExpirationDates / allExpirationDatesMillis
+        new-instance v9, Ljava/util/HashMap;
+        invoke-direct {v9}, Ljava/util/HashMap;-><init>()V
+        const-string v0, "$PRODUCT_ID"
+        const-string v1, "$EXPIRATION_ISO"
+        invoke-virtual {v9, v0, v1}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+        const-string v0, "allExpirationDates"
+        invoke-virtual {v5, v0, v9}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+
+        new-instance v9, Ljava/util/HashMap;
+        invoke-direct {v9}, Ljava/util/HashMap;-><init>()V
+        const-string v0, "$PRODUCT_ID"
+        const-wide v1, $EXPIRATION_MILLIS
+        invoke-static {v1, v2}, Ljava/lang/Double;->valueOf(D)Ljava/lang/Double;
+        move-result-object v1
+        invoke-virtual {v9, v0, v1}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+        const-string v0, "allExpirationDatesMillis"
+        invoke-virtual {v5, v0, v9}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+
+        # allPurchaseDates / allPurchaseDatesMillis
+        new-instance v9, Ljava/util/HashMap;
+        invoke-direct {v9}, Ljava/util/HashMap;-><init>()V
+        const-string v0, "$PRODUCT_ID"
+        const-string v1, "$PURCHASE_ISO"
+        invoke-virtual {v9, v0, v1}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+        const-string v0, "allPurchaseDates"
+        invoke-virtual {v5, v0, v9}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+
+        new-instance v9, Ljava/util/HashMap;
+        invoke-direct {v9}, Ljava/util/HashMap;-><init>()V
+        const-string v0, "$PRODUCT_ID"
+        const-wide v1, $PURCHASE_MILLIS
+        invoke-static {v1, v2}, Ljava/lang/Double;->valueOf(D)Ljava/lang/Double;
+        move-result-object v1
+        invoke-virtual {v9, v0, v1}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+        const-string v0, "allPurchaseDatesMillis"
+        invoke-virtual {v5, v0, v9}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+
+        # nonSubscriptionTransactions
+        new-instance v9, Ljava/util/ArrayList;
+        invoke-direct {v9}, Ljava/util/ArrayList;-><init>()V
+        const-string v0, "nonSubscriptionTransactions"
+        invoke-virtual {v5, v0, v9}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
     """.trimIndent()
 }
 
 /**
+ * Wraps `CustomerInfo` (`v5`) into `{ "customerInfo": v5, "created": false }` in `v8`,
+ * matching `CommonKt.logIn`.
+ */
+private fun buildLogInMapInV8Smali(): String = """
+    ${buildCustomerInfoMapInV5Smali()}
+
+    new-instance v8, Ljava/util/HashMap;
+    invoke-direct {v8}, Ljava/util/HashMap;-><init>()V
+
+    const-string v0, "customerInfo"
+    invoke-virtual {v8, v0, v5}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+
+    const-string v0, "created"
+    sget-object v1, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;
+    invoke-virtual {v8, v0, v1}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+""".trimIndent()
+
+/**
  * Wraps the `CustomerInfo` map in `v5` with `transaction` (`v7`) and a combined purchase result
- * map (`v8`) containing `customerInfo`, `productIdentifier`, `transaction`, plus flattened top-level
- * fields from `v5`.
+ * map (`v8`) containing `customerInfo`, `productIdentifier`, and `transaction`.
  */
 private fun buildPurchaseResultMapInV8Smali(): String = """
     ${buildCustomerInfoMapInV5Smali()}
@@ -603,8 +754,15 @@ private fun buildPurchaseResultMapInV8Smali(): String = """
 
     const-string v0, "transaction"
     invoke-virtual {v8, v0, v7}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+""".trimIndent()
 
-    invoke-virtual {v8, v5}, Ljava/util/HashMap;->putAll(Ljava/util/Map;)V
+private fun resolvePromiseWithMapSmali(mapReg: String, promiseReg: String): String = """
+    invoke-static {$mapReg}, Lcom/revenuecat/purchases/react/RNPurchasesConverters;->convertMapToWriteableMap(Ljava/util/Map;)Lcom/facebook/react/bridge/WritableMap;
+    move-result-object v0
+
+    move-object/from16 v1, $promiseReg
+    invoke-interface {v1, v0}, Lcom/facebook/react/bridge/Promise;->resolve(Ljava/lang/Object;)V
+    return-void
 """.trimIndent()
 
 private fun buildFakeCustomerInfoOnResultSmali(onResultReg: String): String = """
@@ -615,15 +773,11 @@ private fun buildFakeCustomerInfoOnResultSmali(onResultReg: String): String = ""
     return-void
 """.trimIndent()
 
-private fun buildFakePromiseCustomerInfoSmali(promiseReg: String): String = """
-    ${buildCustomerInfoMapInV5Smali()}
+private fun buildFakeLogInOnResultSmali(onResultReg: String): String = """
+    ${buildLogInMapInV8Smali()}
 
-    # Convert HashMap -> React Native WritableNativeMap and resolve Promise directly
-    invoke-static {v5}, Lcom/facebook/react/bridge/Arguments;->makeNativeMap(Ljava/util/Map;)Lcom/facebook/react/bridge/WritableNativeMap;
-    move-result-object v0
-
-    move-object/from16 v1, $promiseReg
-    invoke-interface {v1, v0}, Lcom/facebook/react/bridge/Promise;->resolve(Ljava/lang/Object;)V
+    move-object/from16 v0, $onResultReg
+    invoke-interface {v0, v8}, Lcom/revenuecat/purchases/hybridcommon/OnResult;->onReceived(Ljava/util/Map;)V
     return-void
 """.trimIndent()
 
@@ -631,20 +785,23 @@ private fun buildFakePurchaseResultOnResultSmali(onResultReg: String): String = 
     ${buildPurchaseResultMapInV8Smali()}
 
     move-object/from16 v0, $onResultReg
-    invoke-interface {v0, v5}, Lcom/revenuecat/purchases/hybridcommon/OnResult;->onReceived(Ljava/util/Map;)V
+    invoke-interface {v0, v8}, Lcom/revenuecat/purchases/hybridcommon/OnResult;->onReceived(Ljava/util/Map;)V
     return-void
+""".trimIndent()
+
+private fun buildFakePromiseCustomerInfoSmali(promiseReg: String): String = """
+    ${buildCustomerInfoMapInV5Smali()}
+    ${resolvePromiseWithMapSmali("v5", promiseReg)}
+""".trimIndent()
+
+private fun buildFakePromiseLogInSmali(promiseReg: String): String = """
+    ${buildLogInMapInV8Smali()}
+    ${resolvePromiseWithMapSmali("v8", promiseReg)}
 """.trimIndent()
 
 private fun buildFakePromisePurchaseResultSmali(promiseReg: String): String = """
     ${buildPurchaseResultMapInV8Smali()}
-
-    # Convert PurchaseResult HashMap -> React Native WritableNativeMap and resolve Promise directly
-    invoke-static {v8}, Lcom/facebook/react/bridge/Arguments;->makeNativeMap(Ljava/util/Map;)Lcom/facebook/react/bridge/WritableNativeMap;
-    move-result-object v0
-
-    move-object/from16 v1, $promiseReg
-    invoke-interface {v1, v0}, Lcom/facebook/react/bridge/Promise;->resolve(Ljava/lang/Object;)V
-    return-void
+    ${resolvePromiseWithMapSmali("v8", promiseReg)}
 """.trimIndent()
 
 private fun buildOfferingMapInV4Smali(includePriceFields: Boolean): String {
@@ -778,7 +935,7 @@ private fun buildOfferingMapInV4Smali(includePriceFields: Boolean): String {
     """.trimIndent()
 }
 
-private fun buildFakeOfferingsOnResultSmali(onResultReg: String): String = """
+private fun buildOfferingsMapInV5Smali(): String = """
     ${buildOfferingMapInV4Smali(includePriceFields = true)}
 
     # 8. allOfferingsMap (v3)
@@ -797,6 +954,10 @@ private fun buildFakeOfferingsOnResultSmali(onResultReg: String): String = """
 
     const-string v0, "current"
     invoke-virtual {v5, v0, v4}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+""".trimIndent()
+
+private fun buildFakeOfferingsOnResultSmali(onResultReg: String): String = """
+    ${buildOfferingsMapInV5Smali()}
 
     move-object/from16 v0, $onResultReg
     invoke-interface {v0, v5}, Lcom/revenuecat/purchases/hybridcommon/OnResult;->onReceived(Ljava/util/Map;)V
@@ -809,4 +970,14 @@ private fun buildFakeCurrentOfferingForPlacementSmali(onNullableResultReg: Strin
     move-object/from16 v0, $onNullableResultReg
     invoke-interface {v0, v4}, Lcom/revenuecat/purchases/hybridcommon/OnNullableResult;->onReceived(Ljava/lang/Object;)V
     return-void
+""".trimIndent()
+
+private fun buildFakePromiseOfferingsSmali(promiseReg: String): String = """
+    ${buildOfferingsMapInV5Smali()}
+    ${resolvePromiseWithMapSmali("v5", promiseReg)}
+""".trimIndent()
+
+private fun buildFakePromiseCurrentOfferingSmali(promiseReg: String): String = """
+    ${buildOfferingMapInV4Smali(includePriceFields = true)}
+    ${resolvePromiseWithMapSmali("v4", promiseReg)}
 """.trimIndent()

@@ -42,28 +42,27 @@ Mutates the raw `org.json.JSONObject` payload **in place** before RevenueCat con
 - `CustomerInfoFactory.buildCustomerInfo(JSONObject, Date, VerificationResult, CustomerInfoOriginalSource, boolean)`
 - `CustomerInfoFactory.buildCustomerInfo(HTTPResult)` (reads `p1.getBody()`)
 
-Injects:
-- `subscriber.is_sandbox = false`
-- `subscriber.entitlements.{Swellnet Pro, swellnet_pro, pro, premium}` expiring `2099-01-01T00:00:00Z`
-- `subscriber.subscriptions.swellnet_pro_yearly` (`store = "play_store"`, `ownership_type = "PURCHASED"`, `period_type = "normal"`)
-- `active_entitlements = ["Swellnet Pro", "pro"]`
+Ensures all required fields (`request_date`, `subscriber.first_seen`, `subscriber.original_app_user_id`, `subscriber.non_subscriptions`, `subscriber.is_sandbox = false`), active entitlements (`Swellnet Pro`, `swellnet_pro`, `pro`, `premium` expiring `2099-01-01T00:00:00Z`), and subscriptions (`swellnet_pro_yearly`, `swellnet_pro.prepaid_199_24`) are populated.
 
 ### Layer 2 — RevenueCat Hybrid Common (`CommonKt`)
-Short-circuits 12 static bridge methods (each expanded with `+10` local registers via `cloneMutable`):
+Short-circuits 12 static bridge methods (each expanded with `+12` local registers via `cloneMutable`):
 
 | Method | Synthesized Callback Payload |
 |---|---|
-| `getCustomerInfo`, `restorePurchases`, `logIn`, `logOut`, `syncPurchases` | Full `CustomerInfo` `HashMap` via `OnResult.onReceived(Map)` |
+| `getCustomerInfo`, `restorePurchases`, `logOut`, `syncPurchases` | Full 20-key `CustomerInfo` `HashMap` via `OnResult.onReceived(Map)` |
+| `logIn` | `{ "customerInfo": <CustomerInfo>, "created": false }` via `OnResult.onReceived(Map)` |
 | `getOfferings`, `syncAttributesAndOfferingsIfNeeded` | Valid `Offerings` `HashMap` (`default` offering + `$rc_annual` package priced at `$0.00 AUD`) |
 | `getCurrentOfferingForPlacement` | Single `Offering` `HashMap` via `OnNullableResult.onReceived(Object)` |
 | `canMakePayments` | `Boolean.TRUE` via `OnResultAny.onReceived(Object)` |
-| `purchasePackage`, `purchaseProduct`, `purchaseSubscriptionOption` | Purchase result + `CustomerInfo` `HashMap` via `OnResult.onReceived(Map)` |
+| `purchasePackage`, `purchaseProduct`, `purchaseSubscriptionOption` | `{ "customerInfo", "productIdentifier", "transaction" }` `PurchaseResult` `HashMap` via `OnResult.onReceived(Map)` |
 
 ### Layer 3 — React Native Module (`RNPurchasesModule`)
-Directly converts the synthesized Java `HashMap` into a React Native `WritableNativeMap` using `Arguments.makeNativeMap(Map)` and resolves the trailing `com.facebook.react.bridge.Promise` parameter (`p{method.parameters.size}` since instance methods occupy `p0 = this`):
+Directly converts synthesized Java `HashMap` payloads into React Native `WritableMap` using `RNPurchasesConverters.convertMapToWriteableMap(...)` (matching `RNPurchasesModule.java`) and resolves the trailing `com.facebook.react.bridge.Promise` parameter (`p{method.parameters.size}` since instance methods occupy `p0 = this`):
 
-- `getCustomerInfo` & `restorePurchases` -> resolves `Promise` with `CustomerInfo` `WritableNativeMap`
-- `purchasePackage`, `purchaseProduct`, `purchaseSubscriptionOption` -> resolves `Promise` with `PurchaseResult` (`customerInfo`, `productIdentifier`, `transaction`, plus flattened `CustomerInfo` keys)
+- `getCustomerInfo`, `restorePurchases`, `syncPurchasesForResult`, `logOut` -> resolves `Promise` with `CustomerInfo` `WritableMap`
+- `logIn` -> resolves `Promise` with `{ "customerInfo": ..., "created": false }` `WritableMap`
+- `getOfferings`, `getCurrentOfferingForPlacement` -> resolves `Promise` with `Offerings` / `Offering` `WritableMap`
+- `purchasePackage`, `purchaseProduct`, `purchaseSubscriptionOption` -> resolves `Promise` with `PurchaseResult` (`customerInfo`, `productIdentifier`, `transaction`) `WritableMap`
 
 ### Synthesized Entitlement Aliases
 All entitlement maps populate the following keys to remain resilient to minor JS entitlement-name checks:

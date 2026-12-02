@@ -152,9 +152,9 @@ object PurchaseSubscriptionOptionBridgeFingerprint : Fingerprint(
 // ---------------------------------------------------------------------------
 // Layer 3 — React Native Module (`RNPurchasesModule`)
 //
-// Directly resolves React Native `Promise` objects with `WritableNativeMap`
-// payloads converted via `Arguments.makeNativeMap(...)`, bypassing any
-// intermediate hybrid-common serialization issues.
+// Directly resolves React Native `Promise` objects with `WritableMap`
+// payloads converted via `RNPurchasesConverters.convertMapToWriteableMap(...)`,
+// bypassing any `CommonKt` / `Purchases.getSharedInstance()` network calls.
 // ---------------------------------------------------------------------------
 
 /** Matches `RNPurchasesModule.getCustomerInfo(Promise)`. */
@@ -169,6 +169,41 @@ object RNPurchasesRestorePurchasesFingerprint : Fingerprint(
     returnType = "V",
     definingClass = "Lcom/revenuecat/purchases/react/RNPurchasesModule;",
     custom = { method, _ -> method.name == "restorePurchases" }
+)
+
+/** Matches `RNPurchasesModule.syncPurchasesForResult(Promise)`. */
+object RNPurchasesSyncPurchasesForResultFingerprint : Fingerprint(
+    returnType = "V",
+    definingClass = "Lcom/revenuecat/purchases/react/RNPurchasesModule;",
+    custom = { method, _ -> method.name == "syncPurchasesForResult" }
+)
+
+/** Matches `RNPurchasesModule.logIn(String, Promise)`. */
+object RNPurchasesLogInFingerprint : Fingerprint(
+    returnType = "V",
+    definingClass = "Lcom/revenuecat/purchases/react/RNPurchasesModule;",
+    custom = { method, _ -> method.name == "logIn" }
+)
+
+/** Matches `RNPurchasesModule.logOut(Promise)`. */
+object RNPurchasesLogOutFingerprint : Fingerprint(
+    returnType = "V",
+    definingClass = "Lcom/revenuecat/purchases/react/RNPurchasesModule;",
+    custom = { method, _ -> method.name == "logOut" }
+)
+
+/** Matches `RNPurchasesModule.getOfferings(Promise)`. */
+object RNPurchasesGetOfferingsFingerprint : Fingerprint(
+    returnType = "V",
+    definingClass = "Lcom/revenuecat/purchases/react/RNPurchasesModule;",
+    custom = { method, _ -> method.name == "getOfferings" }
+)
+
+/** Matches `RNPurchasesModule.getCurrentOfferingForPlacement(String, Promise)`. */
+object RNPurchasesGetCurrentOfferingForPlacementFingerprint : Fingerprint(
+    returnType = "V",
+    definingClass = "Lcom/revenuecat/purchases/react/RNPurchasesModule;",
+    custom = { method, _ -> method.name == "getCurrentOfferingForPlacement" }
 )
 
 /** Matches `RNPurchasesModule.purchasePackage(..., Promise)`. */
