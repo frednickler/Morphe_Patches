@@ -4,6 +4,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.rawResourcePatch
 import app.morphe.util.returnEarly
+import app.shared.extractNativeLibsPatch
 import app.truesurf.patches.shared.Constants.COMPATIBILITY_TRUE_SURF
 import app.truesurf.patches.shared.Constants.PACKAGE_NAME
 
@@ -78,6 +79,7 @@ val trueSurfFreeIapPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_TRUE_SURF)
 
     dependsOn(
+        extractNativeLibsPatch,
         rawResourcePatch(
             name = "Free IAP Native Verifier Bypass",
             description = "Bypasses server verification and unlocks subscriptions in libtrueaxis.so so purchases complete instantly.",

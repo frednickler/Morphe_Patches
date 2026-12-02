@@ -1,17 +1,22 @@
 #!/usr/bin/env bash
 # =============================================================================
-# One-command local patch + zipalign + apksigner + optional ADB install helper
+# One-command local patch + 16KB zipalign + apksigner + optional ADB install
 # =============================================================================
 # Usage:
 #   ./scripts/patch-app.sh <intothedead2|truesurf|swellnet> [options]
+#
+# By default, split bundles (.xapk/.apkm/.zip) are merged into ONE standalone,
+# individually installable APK (`apps/<app>/output/signed/<app>-patched-signed.apk`)
+# with `android:extractNativeLibs="true"` and 16 KB page alignment (`zipalign -P 16 4`).
 #
 # Options:
 #   --input <path>       Custom input .xapk/.apkm/.zip/.apk (defaults to apps/<app>/apks/)
 #   --keystore <path>    Custom keystore path (defaults to ~/.android/debug.keystore)
 #   --ks-pass <pass>     Keystore password (default: android)
 #   --ks-alias <alias>   Key alias (default: androiddebugkey)
-#   --install            Install signed APKs to connected device via `adb install-multiple -r`
-#   --keep-unsigned      Keep unsigned intermediate APKs in apps/<app>/output/unsigned/
+#   --splits             Keep separate split APKs instead of merging into a single APK
+#   --install            Install signed APK(s) to connected device via adb
+#   --keep-unsigned      Keep unsigned intermediate APK(s) in apps/<app>/output/unsigned/
 #   --keep-work          Keep Morphe temporary work dir in apps/<app>/work/
 #   -h, --help           Show this help text
 # =============================================================================
@@ -21,7 +26,7 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 usage() {
-  sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 if [[ $# -lt 1 ]] || [[ "$1" == "-h" ]] || [[ "$1" == "--help" ]]; then
@@ -47,19 +52,21 @@ KEYSTORE="${HOME}/.android/debug.keystore"
 KS_PASS="android"
 KS_ALIAS="androiddebugkey"
 DO_INSTALL=false
+USE_SPLITS=false
 KEEP_UNSIGNED=false
 KEEP_WORK=false
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --input|-i)     INPUT_PATH="$2"; shift 2 ;;
-    --keystore)     KEYSTORE="$2"; shift 2 ;;
-    --ks-pass)      KS_PASS="$2"; shift 2 ;;
-    --ks-alias)     KS_ALIAS="$2"; shift 2 ;;
-    --install)      DO_INSTALL=true; shift ;;
+    --input|-i)      INPUT_PATH="$2"; shift 2 ;;
+    --keystore)      KEYSTORE="$2"; shift 2 ;;
+    --ks-pass)       KS_PASS="$2"; shift 2 ;;
+    --ks-alias)      KS_ALIAS="$2"; shift 2 ;;
+    --splits)        USE_SPLITS=true; shift ;;
+    --install)       DO_INSTALL=true; shift ;;
     --keep-unsigned) KEEP_UNSIGNED=true; shift ;;
-    --keep-work)    KEEP_WORK=true; shift ;;
-    -h|--help)      usage; exit 0 ;;
+    --keep-work)     KEEP_WORK=true; shift ;;
+    -h|--help)       usage; exit 0 ;;
     *)
       echo "Error: Unknown option '$1'" >&2
       usage
@@ -112,6 +119,12 @@ if [[ -z "$ZIPALIGN" || -z "$APKSIGNER" ]]; then
   exit 1
 fi
 
+# Prefer 16 KB page alignment (-P 16) for Android 15/16 devices; fall back to -p (4 KB) on older build-tools.
+ZIPALIGN_PAGE_FLAGS=(-p)
+if { "$ZIPALIGN" 2>&1 || true; } | grep -q -- "-P <pagesize_kb>"; then
+  ZIPALIGN_PAGE_FLAGS=(-P 16)
+fi
+
 # -----------------------------------------------------------------------------
 # 2. Ensure signing keystore exists
 # -----------------------------------------------------------------------------
@@ -133,12 +146,13 @@ fi
 GRADLE_ARGS=()
 [[ -n "$INPUT_PATH" ]] && GRADLE_ARGS+=("-Pinput=$INPUT_PATH")
 [[ "$KEEP_WORK" == "true" ]] && GRADLE_ARGS+=("-PkeepWork=true")
+[[ "$USE_SPLITS" == "true" ]] && GRADLE_ARGS+=("-Psplits=true")
 
 echo "==> Running $GRADLE_TASK ..."
 (cd "$REPO_ROOT" && ./gradlew "$GRADLE_TASK" "${GRADLE_ARGS[@]}")
 
 # -----------------------------------------------------------------------------
-# 4. Zipalign and sign every APK in apps/<app>/output/unsigned/
+# 4. Zipalign (16 KB) and sign every APK in apps/<app>/output/unsigned/
 # -----------------------------------------------------------------------------
 UNSIGNED_DIR="$REPO_ROOT/apps/$APP_KEY/output/unsigned"
 SIGNED_DIR="$REPO_ROOT/apps/$APP_KEY/output/signed"
@@ -156,12 +170,18 @@ if [[ ${#APKS[@]} -eq 0 ]]; then
 fi
 
 SIGNED_APKS=()
-echo "==> Aligning and signing ${#APKS[@]} APK(s)..."
+echo "==> Aligning (${ZIPALIGN_PAGE_FLAGS[*]}) and signing ${#APKS[@]} APK(s)..."
 for apk in "${APKS[@]}"; do
   base="$(basename "$apk")"
-  aligned="$SIGNED_DIR/$base"
-  "$ZIPALIGN" -f -p 4 "$apk" "$aligned"
+  if [[ ${#APKS[@]} -eq 1 && "$USE_SPLITS" != "true" ]]; then
+    out_name="${APP_KEY}-patched-signed.apk"
+  else
+    out_name="$base"
+  fi
+  aligned="$SIGNED_DIR/$out_name"
+  "$ZIPALIGN" -f "${ZIPALIGN_PAGE_FLAGS[@]}" 4 "$apk" "$aligned"
   "$APKSIGNER" sign \
+    --v4-signing-enabled false \
     --ks "$KEYSTORE" \
     --ks-pass "pass:$KS_PASS" \
     --ks-key-alias "$KS_ALIAS" \
@@ -169,24 +189,33 @@ for apk in "${APKS[@]}"; do
     "$aligned"
   "$APKSIGNER" verify --print-certs "$aligned" >/dev/null
   SIGNED_APKS+=("$aligned")
-  echo "  [OK] $base"
+  echo "  [OK] $out_name"
 done
 
 if [[ "$KEEP_UNSIGNED" != "true" ]]; then
   rm -rf "$UNSIGNED_DIR"
 fi
 
-echo "==> Signed APK(s) ready in: $SIGNED_DIR"
+if [[ ${#SIGNED_APKS[@]} -eq 1 ]]; then
+  echo "==> Standalone signed APK ready: ${SIGNED_APKS[0]}"
+else
+  echo "==> Signed split APK(s) ready in: $SIGNED_DIR"
+fi
 
 # -----------------------------------------------------------------------------
-# 5. Optional ADB install-multiple
+# 5. Optional ADB install (single APK -> `adb install -r`, splits -> `install-multiple`)
 # -----------------------------------------------------------------------------
 if [[ "$DO_INSTALL" == "true" ]]; then
   if [[ -z "$ADB" ]]; then
     echo "Error: adb not found. Install Android platform-tools or add adb to PATH." >&2
     exit 1
   fi
-  echo "==> Installing via adb install-multiple -r ..."
-  "$ADB" install-multiple -r "${SIGNED_APKS[@]}"
+  if [[ ${#SIGNED_APKS[@]} -eq 1 ]]; then
+    echo "==> Installing standalone APK via adb install -r ..."
+    "$ADB" install -r "${SIGNED_APKS[0]}"
+  else
+    echo "==> Installing ${#SIGNED_APKS[@]} split APKs via adb install-multiple -r ..."
+    "$ADB" install-multiple -r "${SIGNED_APKS[@]}"
+  fi
   echo "==> Install complete!"
 fi

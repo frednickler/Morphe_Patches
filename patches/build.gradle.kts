@@ -35,6 +35,9 @@ fun registerLocalPatchRunnerTask(taskName: String, appLabel: String, runnerMainC
         if (providers.gradleProperty("keepWork").orNull?.equals("true", ignoreCase = true) == true) {
             argsList += "--keep-work"
         }
+        if (providers.gradleProperty("splits").orNull?.equals("true", ignoreCase = true) == true) {
+            argsList += "--splits"
+        }
         args = argsList
     }
 }

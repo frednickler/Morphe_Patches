@@ -2,6 +2,7 @@ package app.shared
 
 import app.morphe.patcher.Patcher
 import app.morphe.patcher.PatcherConfig
+import app.morphe.patcher.apk.ApkMerger
 import app.morphe.patcher.dex.BytecodeMode
 import app.morphe.patcher.dex.DexVerifier
 import app.morphe.patcher.patch.Patch
@@ -18,7 +19,7 @@ import kotlinx.coroutines.runBlocking
  *
  * By default, all paths resolve relative to the repository root:
  * - Input:  `apps/<appKey>/apks/` (auto-detects `.xapk`, `.apkm`, `.zip`, or `.apk`)
- * - Output: `apps/<appKey>/output/unsigned/` (ready for `zipalign` + `apksigner`)
+ * - Output: `apps/<appKey>/output/unsigned/` (ready for `zipalign -P 16 4` + `apksigner`)
  * - Work:   `apps/<appKey>/work/` (automatically cleaned up unless `--keep-work` is passed)
  */
 data class LocalPatchSpec(
@@ -34,13 +35,28 @@ data class LocalPatchSpec(
 /**
  * Shared, zero-hardcode local patch runner used by Into the Dead 2, True Surf, and Swellnet.
  *
- * Accepts either an archive bundle (`.xapk`, `.apkm`, `.zip`), a directory of split `.apk` files,
- * or a single base `.apk`. Extracts splits into an isolated working directory, applies Morphe
- * bytecode patches to the base APK, applies ARM64 native binary hex patches (if configured) to
- * whichever APK contains [LocalPatchSpec.nativeLibPath], and copies any remaining split APKs into
- * the output directory so `scripts/patch-app.sh` can align, sign, and install the full bundle.
+ * ### Default mode (Standalone Single APK — individually installable)
+ * Accepts an archive bundle (`.xapk`, `.apkm`, `.zip`), a directory of split `.apk` files, or a
+ * single `.apk`. Merges all split APKs into ONE standalone `.apk` via Morphe's `ApkMerger`
+ * (stripping `requiredSplitTypes` / `com.android.vending.splits.required` and setting
+ * `android:extractNativeLibs="true"`), applies Morphe bytecode patches + ARM64 native hex patches
+ * (if configured), and writes a single unsigned APK (`<appKey>-patched.apk`) so each app can be
+ * installed individually via `adb install -r` or by tapping the `.apk` on a physical phone.
+ *
+ * ### Split mode (`--splits` / `-Psplits=true`)
+ * Preserves the original split-APK layout (patching base + native split and setting
+ * `android:extractNativeLibs="true"` on the base APK) for `adb install-multiple -r`.
  */
 object LocalPatchRunner {
+
+    private val NON_ARM64_ABI_PATTERNS = listOf(
+        "armeabi_v7a",
+        "armeabi-v7a",
+        "armeabi",
+        "x86_64",
+        "x86",
+        "mips",
+    )
 
     fun run(spec: LocalPatchSpec, args: Array<String>) = runBlocking {
         val parsed = parseArgs(args)
@@ -65,100 +81,27 @@ object LocalPatchRunner {
         if (workDir.exists()) workDir.deleteRecursively()
         workDir.mkdirs()
 
+        val modeLabel = if (parsed.splits) "Split APKs (--splits)" else "Standalone Single APK"
         println("============================================================")
         println("  ${spec.displayName} Local Patch Runner")
         println("  Package : ${spec.packageName}")
+        println("  Mode    : $modeLabel")
         println("  Input   : ${inputFile.absolutePath}")
         println("  Output  : ${unsignedDir.absolutePath}")
         println("============================================================")
 
         try {
-            val splitApks = collectSplitApks(inputFile, File(workDir, "extracted"))
-            require(splitApks.isNotEmpty()) {
+            val extractedDir = File(workDir, "extracted")
+            val allSplitApks = collectSplitApks(inputFile, extractedDir)
+            require(allSplitApks.isNotEmpty()) {
                 "No .apk files found inside ${inputFile.absolutePath}"
             }
 
-            val baseApk = identifyBaseApk(splitApks, spec.packageName)
-            println("Detected base APK : ${baseApk.name} (${splitApks.size} APK(s) total)")
-
-            // 1. Run Morphe Patcher on base APK.
-            val patcherTemp = File(workDir, "morphe_temp").apply { mkdirs() }
-            val noopVerifier = object : DexVerifier {
-                override fun verifyDexFile(dexFile: File) {}
-                override fun verifyDexDirectory(dexDir: File) {}
-                override fun verifyApkFile(apkFile: File) {}
+            if (!parsed.splits) {
+                runStandaloneMode(spec, allSplitApks, workDir, unsignedDir)
+            } else {
+                runSplitsMode(spec, allSplitApks, workDir, unsignedDir)
             }
-
-            val config = PatcherConfig(
-                baseApk,
-                patcherTemp,
-                null,
-                null,
-                spec.ignoreCompatibility,
-                emptySet(),
-                BytecodeMode.FULL,
-                noopVerifier
-            )
-
-            val patcher = Patcher(config)
-            patcher.plusAssign(spec.patches)
-
-            println("Applying ${spec.patches.size} Morphe patch(es)...")
-            patcher.invoke().collect { progress ->
-                val status = if (progress.exception == null) "OK" else "FAILED: ${progress.exception}"
-                println("  -> ${progress.patch.name}: $status")
-                progress.exception?.let { throw it }
-            }
-
-            val result = patcher.get()
-            println("Patched DEX count : ${result.dexFiles.size}")
-
-            val dexDir = File(patcherTemp, "patched/dex")
-            val newDexFiles = dexDir.listFiles()?.associateBy { it.name } ?: emptyMap()
-
-            // 2. Rebuild base APK (and patch native lib if it resides inside the base APK).
-            val baseHasNativeLib = spec.nativeLibPath != null && zipContains(baseApk, spec.nativeLibPath)
-            val baseOutFile = File(unsignedDir, baseApk.name)
-            rewriteApk(
-                inputApk = baseApk,
-                outputApk = baseOutFile,
-                replacementDexFiles = newDexFiles,
-                nativeLibPath = if (baseHasNativeLib) spec.nativeLibPath else null,
-                nativeAnchors = if (baseHasNativeLib) spec.nativeAnchors else emptyList(),
-            )
-            println("Wrote patched base APK: ${baseOutFile.name}")
-
-            // 3. Process remaining split APKs (patch native .so split if applicable; copy others cleanly).
-            var nativePatched = baseHasNativeLib
-            val otherSplits = splitApks.filter { it.absolutePath != baseApk.absolutePath }
-            for (split in otherSplits) {
-                val outSplit = File(unsignedDir, split.name)
-                if (spec.nativeLibPath != null && !nativePatched && zipContains(split, spec.nativeLibPath)) {
-                    println("Patching native library inside split: ${split.name}")
-                    rewriteApk(
-                        inputApk = split,
-                        outputApk = outSplit,
-                        replacementDexFiles = emptyMap(),
-                        nativeLibPath = spec.nativeLibPath,
-                        nativeAnchors = spec.nativeAnchors,
-                    )
-                    nativePatched = true
-                    println("Wrote patched native split: ${outSplit.name}")
-                } else {
-                    // Strip original META-INF signatures so every split can be cleanly re-signed together.
-                    stripSignaturesAndCopyApk(split, outSplit)
-                }
-            }
-
-            if (spec.nativeLibPath != null && !nativePatched) {
-                println(
-                    "WARNING: Native library ${spec.nativeLibPath} was not found in any APK.\n" +
-                        "Make sure you provided the full XAPK/APKM/ZIP bundle (including arm64-v8a split)."
-                )
-            }
-
-            println("Done! Unsigned APK set ready in: ${unsignedDir.absolutePath}")
-            println("Next step: run `./scripts/patch-app.sh ${spec.appKey}` to zipalign & sign (add `--install` for ADB).")
         } finally {
             if (!parsed.keepWork && workDir.exists()) {
                 workDir.deleteRecursively()
@@ -167,11 +110,185 @@ object LocalPatchRunner {
         }
     }
 
+    /**
+     * Merges split APKs into a single standalone APK, applies Morphe + native patches, and writes
+     * `apps/<appKey>/output/unsigned/<appKey>-patched.apk`.
+     */
+    private suspend fun runStandaloneMode(
+        spec: LocalPatchSpec,
+        allSplitApks: List<File>,
+        workDir: File,
+        unsignedDir: File,
+    ) {
+        val filteredSplits = filterToArm64SplitsIfPresent(allSplitApks)
+        val mergeStagingDir = File(workDir, "merge_staging").apply { mkdirs() }
+        for (apk in filteredSplits) {
+            apk.copyTo(File(mergeStagingDir, apk.name), overwrite = true)
+        }
+        val mergedApk = File(workDir, "${spec.appKey}-merged.apk")
+        println("Preparing standalone APK from ${filteredSplits.size} APK(s) (extractNativeLibs=true)...")
+        ApkMerger().merge(
+            inputFile = mergeStagingDir,
+            outputFile = mergedApk,
+            extractNativeLibs = true,
+        )
+        println("Prepared standalone APK : ${mergedApk.name} (${mergedApk.length() / (1024 * 1024)} MB)")
+        val targetApk: File = mergedApk
+
+        val newDexFiles = applyMorpheBytecodePatches(spec, targetApk, workDir)
+
+        val hasNativeLib = spec.nativeLibPath != null && zipContains(targetApk, spec.nativeLibPath)
+        val outFile = File(unsignedDir, "${spec.appKey}-patched.apk")
+        rewriteApk(
+            inputApk = targetApk,
+            outputApk = outFile,
+            replacementDexFiles = newDexFiles,
+            nativeLibPath = if (hasNativeLib) spec.nativeLibPath else null,
+            nativeAnchors = if (hasNativeLib) spec.nativeAnchors else emptyList(),
+        )
+
+        if (spec.nativeLibPath != null && !hasNativeLib) {
+            println(
+                "WARNING: Native library ${spec.nativeLibPath} was not found in the merged APK.\n" +
+                    "Make sure you provided the full XAPK/APKM/ZIP bundle (including arm64-v8a split)."
+            )
+        }
+
+        println("Done! Standalone unsigned APK ready: ${outFile.absolutePath}")
+        println("Next step: run `./scripts/patch-app.sh ${spec.appKey}` to 16KB-align & sign (add `--install` for ADB).")
+    }
+
+    /**
+     * Preserves the split-APK structure (`--splits` mode) for `adb install-multiple -r`.
+     */
+    private suspend fun runSplitsMode(
+        spec: LocalPatchSpec,
+        allSplitApks: List<File>,
+        workDir: File,
+        unsignedDir: File,
+    ) {
+        val splitApks = filterToArm64SplitsIfPresent(allSplitApks)
+        val baseApk = identifyBaseApk(splitApks, spec.packageName)
+        println("Detected base APK : ${baseApk.name} (${splitApks.size} APK(s) kept)")
+
+        val newDexFiles = applyMorpheBytecodePatches(spec, baseApk, workDir)
+
+        val baseHasNativeLib = spec.nativeLibPath != null && zipContains(baseApk, spec.nativeLibPath)
+        val baseOutFile = File(unsignedDir, baseApk.name)
+        rewriteApk(
+            inputApk = baseApk,
+            outputApk = baseOutFile,
+            replacementDexFiles = newDexFiles,
+            nativeLibPath = if (baseHasNativeLib) spec.nativeLibPath else null,
+            nativeAnchors = if (baseHasNativeLib) spec.nativeAnchors else emptyList(),
+        )
+        println("Wrote patched base APK: ${baseOutFile.name}")
+
+        var nativePatched = baseHasNativeLib
+        val otherSplits = splitApks.filter { it.absolutePath != baseApk.absolutePath }
+        for (split in otherSplits) {
+            val outSplit = File(unsignedDir, split.name)
+            if (spec.nativeLibPath != null && !nativePatched && zipContains(split, spec.nativeLibPath)) {
+                println("Patching native library inside split: ${split.name}")
+                rewriteApk(
+                    inputApk = split,
+                    outputApk = outSplit,
+                    replacementDexFiles = emptyMap(),
+                    nativeLibPath = spec.nativeLibPath,
+                    nativeAnchors = spec.nativeAnchors,
+                )
+                nativePatched = true
+                println("Wrote patched native split: ${outSplit.name}")
+            } else {
+                stripSignaturesAndCopyApk(split, outSplit)
+            }
+        }
+
+        if (spec.nativeLibPath != null && !nativePatched) {
+            println(
+                "WARNING: Native library ${spec.nativeLibPath} was not found in any APK.\n" +
+                    "Make sure you provided the full XAPK/APKM/ZIP bundle (including arm64-v8a split)."
+            )
+        }
+
+        println("Done! Unsigned split APK set ready in: ${unsignedDir.absolutePath}")
+    }
+
+    private suspend fun applyMorpheBytecodePatches(
+        spec: LocalPatchSpec,
+        apkFile: File,
+        workDir: File,
+    ): Map<String, File> {
+        val patcherTemp = File(workDir, "morphe_temp").apply { mkdirs() }
+        val noopVerifier = object : DexVerifier {
+            override fun verifyDexFile(dexFile: File) {}
+            override fun verifyDexDirectory(dexDir: File) {}
+            override fun verifyApkFile(apkFile: File) {}
+        }
+
+        val config = PatcherConfig(
+            apkFile,
+            patcherTemp,
+            null,
+            null,
+            spec.ignoreCompatibility,
+            emptySet(),
+            BytecodeMode.FULL,
+            noopVerifier
+        )
+
+        val patcher = Patcher(config)
+        patcher.plusAssign(spec.patches)
+
+        println("Applying ${spec.patches.size} Morphe patch(es)...")
+        patcher.invoke().collect { progress ->
+            val status = if (progress.exception == null) "OK" else "FAILED: ${progress.exception}"
+            println("  -> ${progress.patch.name ?: "internal"}: $status")
+            progress.exception?.let { throw it }
+        }
+
+        val result = patcher.get()
+        println("Patched DEX count : ${result.dexFiles.size}")
+
+        val dexDir = File(patcherTemp, "patched/dex")
+        return dexDir.listFiles()?.associateBy { it.name } ?: emptyMap()
+    }
+
+    /**
+     * When a split bundle ships multiple CPU architecture splits (e.g. `arm64_v8a` + `armeabi_v7a`
+     * or `arm64_v8a` + `x86_64`), drop the non-ARM64 ABI splits so:
+     * 1. The merged APK is smaller and cleanly targets modern ARM64 Android devices/emulators.
+     * 2. Devices can never accidentally load an unpatched 32-bit or x86_64 native library.
+     */
+    private fun filterToArm64SplitsIfPresent(apks: List<File>): List<File> {
+        val hasArm64 = apks.any {
+            val lower = it.name.lowercase()
+            lower.contains("arm64_v8a") || lower.contains("arm64-v8a")
+        }
+        if (!hasArm64) return apks
+
+        val kept = mutableListOf<File>()
+        for (apk in apks) {
+            val lower = apk.name.lowercase()
+            val isOtherAbi = (lower.contains("config.") || lower.contains("split_config.")) &&
+                NON_ARM64_ABI_PATTERNS.any { abi ->
+                    lower.contains(".$abi.") || lower.endsWith("_$abi.apk") || lower.endsWith("-$abi.apk")
+                }
+            if (isOtherAbi) {
+                println("Skipping non-ARM64 ABI split: ${apk.name}")
+            } else {
+                kept += apk
+            }
+        }
+        return kept
+    }
+
     private data class CliArgs(
         val input: String? = null,
         val output: String? = null,
         val work: String? = null,
         val keepWork: Boolean = false,
+        val splits: Boolean = false,
     )
 
     private fun parseArgs(args: Array<String>): CliArgs {
@@ -179,21 +296,15 @@ object LocalPatchRunner {
         var output: String? = null
         var work: String? = null
         var keepWork = false
+        var splits = false
         var i = 0
         while (i < args.size) {
             when (args[i]) {
-                "--input", "-i" -> {
-                    input = args.getOrNull(++i)
-                }
-                "--output", "-o" -> {
-                    output = args.getOrNull(++i)
-                }
-                "--work", "-w" -> {
-                    work = args.getOrNull(++i)
-                }
-                "--keep-work" -> {
-                    keepWork = true
-                }
+                "--input", "-i" -> input = args.getOrNull(++i)
+                "--output", "-o" -> output = args.getOrNull(++i)
+                "--work", "-w" -> work = args.getOrNull(++i)
+                "--keep-work" -> keepWork = true
+                "--splits" -> splits = true
                 else -> {
                     if (!args[i].startsWith("-") && input == null) {
                         input = args[i]
@@ -202,7 +313,7 @@ object LocalPatchRunner {
             }
             i++
         }
-        return CliArgs(input = input, output = output, work = work, keepWork = keepWork)
+        return CliArgs(input = input, output = output, work = work, keepWork = keepWork, splits = splits)
     }
 
     private fun resolveRepoRoot(): File {
@@ -220,24 +331,20 @@ object LocalPatchRunner {
         if (!apksDir.exists() || !apksDir.isDirectory) return null
         val files = apksDir.listFiles()?.filter { it.isFile && !it.name.startsWith(".") } ?: return null
 
-        // Prefer full split bundle archives first (.xapk, .apkm, .zip), newest modified first.
         val bundle = files
             .filter { it.extension.lowercase() in setOf("xapk", "apkm", "zip") }
             .maxByOrNull { it.lastModified() }
         if (bundle != null) return bundle
 
-        // Otherwise, if multiple split APKs were dropped directly into apks/, return the directory.
         val apks = files.filter { it.extension.equals("apk", ignoreCase = true) }
         if (apks.size > 1) return apksDir
         if (apks.size == 1) return apks.first()
 
-        // Also check for an extracted subdirectory containing APKs.
         val subDirWithApks = apksDir.listFiles()?.firstOrNull { sub ->
             sub.isDirectory && (sub.listFiles()?.any { it.extension.equals("apk", ignoreCase = true) } == true)
         }
         if (subDirWithApks != null) return subDirWithApks
 
-        // Fallback: look for a base apk matching package name.
         return files.firstOrNull { it.name.contains(packageName, ignoreCase = true) }
     }
 
@@ -253,7 +360,6 @@ object LocalPatchRunner {
             return listOf(input)
         }
 
-        // Archive bundle (.xapk, .apkm, .zip): extract all *.apk entries.
         extractDir.mkdirs()
         val extracted = mutableListOf<File>()
         ZipFile(input).use { zip ->
@@ -307,6 +413,9 @@ object LocalPatchRunner {
                         applyNativeAnchors(bytes, name, nativeAnchors)
                         writeStoredEntry(zipOut, name, bytes)
                     } else if (name == "resources.arsc" || (name.endsWith(".so") && entry.method == ZipEntry.STORED)) {
+                        val bytes = zipIn.getInputStream(entry).readBytes()
+                        writeStoredEntry(zipOut, name, bytes)
+                    } else if (entry.method == ZipEntry.STORED) {
                         val bytes = zipIn.getInputStream(entry).readBytes()
                         writeStoredEntry(zipOut, name, bytes)
                     } else {

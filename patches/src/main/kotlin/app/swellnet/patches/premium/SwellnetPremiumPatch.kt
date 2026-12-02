@@ -5,6 +5,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.util.cloneMutable
+import app.shared.extractNativeLibsPatch
 import app.swellnet.patches.shared.Constants.COMPATIBILITY_SWELLNET
 
 /**
@@ -41,6 +42,8 @@ val swellnetPremiumPatch = bytecodePatch(
     default = true
 ) {
     compatibleWith(COMPATIBILITY_SWELLNET)
+
+    dependsOn(extractNativeLibsPatch)
 
     execute {
         // -------------------------------------------------------------------

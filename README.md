@@ -95,14 +95,14 @@ Direct URL: **https://morphe.software/add-source?github=frednickler/Morphe_Patch
 
 ## 💻 Local Patching Workflow
 
-This repository includes a **zero-hardcode** local patching pipeline (`LocalPatchRunner` + `scripts/patch-app.sh`) that automatically extracts split bundles (`.xapk`, `.apkm`, `.zip`), runs Morphe bytecode patches, applies ARM64 native `.so` patches, zipaligns, signs every split with the same keystore, cleans up temp files, and optionally installs directly over ADB.
+This repository includes a **zero-hardcode** local patching pipeline (`LocalPatchRunner` + `scripts/patch-app.sh`) that automatically extracts split bundles (`.xapk`, `.apkm`, `.zip`), merges them into **one standalone, individually installable ARM64 APK** (with `android:extractNativeLibs="true"` and split-APK manifest requirements stripped), runs Morphe bytecode patches, applies ARM64 native `.so` patches, aligns with 16 KB page alignment (`zipalign -P 16 4`), signs with `apksigner`, cleans up temp files, and optionally installs directly via `adb install -r`.
 
 ### Prerequisites
 - **JDK 21+** (Temurin / OpenJDK)
 - **Android SDK** (`build-tools` for `zipalign` & `apksigner`, `platform-tools` for `adb`), configured via `ANDROID_HOME` or `local.properties` (`sdk.dir=/path/to/Android/sdk`)
 - **Python 3** (for `scripts/verify-anchors.py` and README generation)
 
-### One-Command Patch, Sign & Install
+### One-Command Patch, Sign & Install (Standalone APK per App)
 1. Drop the original unpatched bundle (`.xapk`, `.apkm`, or `.zip`) into `apps/<app>/apks/`.
 2. Run:
    ```bash
@@ -114,7 +114,7 @@ This repository includes a **zero-hardcode** local patching pipeline (`LocalPatc
    ```bash
    ./scripts/patch-app.sh swellnet --input ~/Downloads/Swellnet_5.3.1.xapk --install
    ```
-4. Signed split APKs are placed in `apps/<app>/output/signed/`, and temporary work directories are cleaned automatically (pass `--keep-work` or `--keep-unsigned` to inspect intermediates).
+4. Each app produces **one standalone signed APK** at `apps/<app>/output/signed/<app>-patched-signed.apk` that can be copied to any ARM64 Android phone and installed individually by tapping it (or via `adb install -r`). Pass `--splits` if you prefer unmerged split APKs (`adb install-multiple -r`), or `--keep-work` / `--keep-unsigned` to inspect intermediates.
 
 ### Running Gradle Patch Runners Directly (Unsigned Only)
 ```bash

@@ -33,6 +33,7 @@
       "description": "Unlocks all in-app purchases, Clams, Perfect Storm, and Frequent Flyer subscriptions for free.",
       "default": true,
       "dependencies": [
+        "ResourcePatch",
         "RawResourcePatch"
       ],
       "compatiblePackages": [
@@ -140,7 +141,9 @@
       "name": "Unlock Premium",
       "description": "Unlocks Swellnet Pro / Premium surf forecasts, high-definition camera feeds, and removes ads.",
       "default": true,
-      "dependencies": [],
+      "dependencies": [
+        "ResourcePatch"
+      ],
       "compatiblePackages": [
         {
           "packageName": "com.app.swellnet",
