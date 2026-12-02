@@ -1,3 +1,9 @@
+## [1.3.1](https://github.com/frednickler/Morphe_Patches/compare/v1.3.0...v1.3.1) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* **surfforecast:** use exact 'membership' RevenueCat entitlement key ([7731390](https://github.com/frednickler/Morphe_Patches/commit/77313905eb85d86ef85302a1c1a25a5b01a5e892))
+
 ## [1.3.0](https://github.com/frednickler/Morphe_Patches/compare/v1.2.0...v1.3.0) (2026-12-02)
 
 ### ✨ New Features
