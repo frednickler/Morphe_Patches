@@ -1,3 +1,9 @@
+## [1.0.1-dev.1](https://github.com/frednickler/Morphe_Patches/compare/v1.0.0...v1.0.1-dev.1) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* **swellnet:** use RNPurchasesConverters, fix logIn/purchaseResult maps, and cover all RNPurchasesModule hooks ([e7441a0](https://github.com/frednickler/Morphe_Patches/commit/e7441a05bf04e2fe5a111d11344459b433bd02dc))
+
 ## 1.0.0 (2026-12-02)
 
 ### ✨ New Features
