@@ -17,15 +17,18 @@ import app.surfline.patches.shared.Constants.COMPATIBILITY_SURFLINE
  * 1. **`AdFreeCamAccessFingerprint` (`Lw53;#h` in v13.3.2)**:
  *    Always returns `true`, removing pre-roll video ads on live surf cams.
  * 2. **`FeatureAccessFingerprint` (`Lw53;#g` in v13.3.2)**:
- *    Returns `false` for client-side ad placements and preview paywalls (`HOME_SUPERHEADER_AD`,
- *    `HOME_BANNER_AD`, `BRAND_PARTNERS_FOOTER`, `CAM_PREVIEW_PAYWALL`,
- *    `FREEMIUM_FORECASTER_CONTENT_PAYWALL`), while leaving forecast day counts and server-gated
- *    entitlements untouched so the 5-day forecast and spot data load normally.
+ *    - Returns `true` for camera entitlements (`CAMS`, `PREMIUM_CAMS`, `FORECAST_CAMS`),
+ *      unlocking Premium-only live surf cams without spoofing global Premium status.
+ *    - Returns `false` for client-side ad placements and preview paywalls (`HOME_SUPERHEADER_AD`,
+ *      `HOME_BANNER_AD`, `BRAND_PARTNERS_FOOTER`, `CAM_PREVIEW_PAYWALL`,
+ *      `FREEMIUM_FORECASTER_CONTENT_PAYWALL`).
+ *    - Leaves forecast day counts and server-gated entitlements untouched so the 5-day forecast
+ *      and spot data load normally.
  */
 @Suppress("unused")
 val surflinePremiumPatch = bytecodePatch(
-    name = "Ad-Free Cams & UI",
-    description = "Removes pre-roll surf cam ads, home ad banners, and client-side cam preview paywalls while keeping forecasts working.",
+    name = "Ad-Free & Premium Cams",
+    description = "Unlocks Premium surf cams, removes pre-roll cam ads and home ad banners, and keeps forecasts working.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_SURFLINE)
@@ -46,6 +49,21 @@ val surflinePremiumPatch = bytecodePatch(
             if-eqz p1, :surfline_feature_continue
             invoke-virtual {p1}, Ljava/lang/Enum;->name()Ljava/lang/String;
             move-result-object v0
+
+            const-string v1, "CAMS"
+            invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+            move-result v1
+            if-nez v1, :surfline_feature_enable
+
+            const-string v1, "PREMIUM_CAMS"
+            invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+            move-result v1
+            if-nez v1, :surfline_feature_enable
+
+            const-string v1, "FORECAST_CAMS"
+            invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+            move-result v1
+            if-nez v1, :surfline_feature_enable
 
             const-string v1, "HOME_SUPERHEADER_AD"
             invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
@@ -73,6 +91,10 @@ val surflinePremiumPatch = bytecodePatch(
             if-nez v1, :surfline_feature_disable
 
             goto :surfline_feature_continue
+
+            :surfline_feature_enable
+            const/4 v0, 0x1
+            return v0
 
             :surfline_feature_disable
             const/4 v0, 0x0

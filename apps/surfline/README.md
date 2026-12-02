@@ -8,9 +8,9 @@
 ## How the Patch Works
 Surfline validates 16-day forecasts and Smart Cam insights **server-side** via your account's OAuth token (`services.surfline.com`), so spoofing the global Premium tier causes the server to reject forecast requests (`days=16`).
 
-Instead, **Ad-Free Cams & UI** patches only client-side ad and paywall gates in `EntitlementsManager` (`Lw53;` in v13.3.2):
+Instead, **Ad-Free & Premium Cams** patches only camera and ad gates in `EntitlementsManager` (`Lw53;` in v13.3.2):
 1. **`AdFreeCamAccessFingerprint`** (`Lw53;#h` in v13.3.2): returns `true`, removing pre-roll video ads on live surf cams.
-2. **`FeatureAccessFingerprint`** (`Lw53;#g` in v13.3.2): returns `false` for `HOME_SUPERHEADER_AD`, `HOME_BANNER_AD`, `BRAND_PARTNERS_FOOTER`, `CAM_PREVIEW_PAYWALL`, and `FREEMIUM_FORECASTER_CONTENT_PAYWALL`, while leaving forecast day counts and server-gated entitlements untouched so 5-day forecasts and spot data load normally.
+2. **`FeatureAccessFingerprint`** (`Lw53;#g` in v13.3.2): returns `true` for `CAMS`, `PREMIUM_CAMS`, and `FORECAST_CAMS` (unlocking Premium-only cameras) and returns `false` for `HOME_SUPERHEADER_AD`, `HOME_BANNER_AD`, `BRAND_PARTNERS_FOOTER`, `CAM_PREVIEW_PAYWALL`, and `FREEMIUM_FORECASTER_CONTENT_PAYWALL`, while leaving forecast day counts and server-gated entitlements untouched so 5-day forecasts and spot data load normally.
 3. **`extractNativeLibsPatch`**: sets `android:extractNativeLibs="true"` in `AndroidManifest.xml` for 16 KB page-size device compatibility.
 
 ## Local Patch & Install
