@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-02T02:21:35",
-  "description": "## [1.0.1](https://github.com/frednickler/Morphe_Patches/compare/v1.0.0...v1.0.1) (2026-12-02)\n\n### 🐛 Bug Fixes\n\n* **swellnet:** use RNPurchasesConverters, fix logIn/purchaseResult maps, and cover all RNPurchasesModule hooks ([e7441a0](https://github.com/frednickler/Morphe_Patches/commit/e7441a05bf04e2fe5a111d11344459b433bd02dc))",
-  "download_url": "https://github.com/frednickler/Morphe_Patches/releases/download/v1.0.1/patches-1.0.1.mpp",
+  "created_at": "2026-12-02T03:04:54",
+  "description": "## [1.0.2](https://github.com/frednickler/Morphe_Patches/compare/v1.0.1...v1.0.2) (2026-12-02)\n\n### 🐛 Bug Fixes\n\n* **swellnet:** use v10/v11 register pair for const-wide to prevent VerifyError ([849f744](https://github.com/frednickler/Morphe_Patches/commit/849f74476882cd7989e49fbc54d54d1fc60ded2e))",
+  "download_url": "https://github.com/frednickler/Morphe_Patches/releases/download/v1.0.2/patches-1.0.2.mpp",
   "signature_download_url": "",
-  "version": "1.0.1"
+  "version": "1.0.2"
 }

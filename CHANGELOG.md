@@ -1,3 +1,9 @@
+## [1.0.2](https://github.com/frednickler/Morphe_Patches/compare/v1.0.1...v1.0.2) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* **swellnet:** use v10/v11 register pair for const-wide to prevent VerifyError ([849f744](https://github.com/frednickler/Morphe_Patches/commit/849f74476882cd7989e49fbc54d54d1fc60ded2e))
+
 ## [1.0.1](https://github.com/frednickler/Morphe_Patches/compare/v1.0.0...v1.0.1) (2026-12-02)
 
 ### 🐛 Bug Fixes
