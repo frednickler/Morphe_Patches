@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-02T10:19:00",
-  "description": "## [1.1.0](https://github.com/frednickler/Morphe_Patches/compare/v1.0.4...v1.1.0) (2026-12-02)\n\n### ✨ New Features\n\n* add Surfline (com.surfline.android 13.3.2) Premium Plus patch ([de5899e](https://github.com/frednickler/Morphe_Patches/commit/de5899eef7786d3f27006b20a420b3304d3fbd87))",
-  "download_url": "https://github.com/frednickler/Morphe_Patches/releases/download/v1.1.0/patches-1.1.0.mpp",
+  "created_at": "2026-12-02T10:31:10",
+  "description": "## [1.1.1](https://github.com/frednickler/Morphe_Patches/compare/v1.1.0...v1.1.1) (2026-12-02)\n\n### 🐛 Bug Fixes\n\n* **surfline:** switch to Ad-Free Cams & UI patch so forecasts load cleanly ([eda8580](https://github.com/frednickler/Morphe_Patches/commit/eda8580731a5ab1ff184192aee768f4d76d71288))",
+  "download_url": "https://github.com/frednickler/Morphe_Patches/releases/download/v1.1.1/patches-1.1.1.mpp",
   "signature_download_url": "",
-  "version": "1.1.0"
+  "version": "1.1.1"
 }

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "patches": [
     {
       "name": "AD Instant Rewards",
@@ -18,6 +18,34 @@
           "targets": [
             {
               "version": "1.89.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Ad-Free Cams & UI",
+      "description": "Removes pre-roll surf cam ads, home ad banners, and client-side cam preview paywalls while keeping forecasts working.",
+      "default": true,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.surfline.android",
+          "name": "Surfline",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0077B6",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "13.3.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -127,34 +155,6 @@
           "targets": [
             {
               "version": "1.89.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Unlock Premium",
-      "description": "Unlocks Surfline Premium Plus client-side features (16-day forecasts, ad-free cams, premium UI).",
-      "default": true,
-      "dependencies": [
-        "ResourcePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.surfline.android",
-          "name": "Surfline",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0077B6",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "13.3.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

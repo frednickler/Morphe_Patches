@@ -1,3 +1,9 @@
+## [1.1.1](https://github.com/frednickler/Morphe_Patches/compare/v1.1.0...v1.1.1) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* **surfline:** switch to Ad-Free Cams & UI patch so forecasts load cleanly ([eda8580](https://github.com/frednickler/Morphe_Patches/commit/eda8580731a5ab1ff184192aee768f4d76d71288))
+
 ## [1.1.0](https://github.com/frednickler/Morphe_Patches/compare/v1.0.4...v1.1.0) (2026-12-02)
 
 ### ✨ New Features
