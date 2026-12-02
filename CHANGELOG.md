@@ -1,0 +1,19 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+## [1.0.0] - 2026-12-02
+
+### ✨ Initial Clean Release
+
+- **Into the Dead 2 (`com.pikpok.dr2.play` v1.89.0)**:
+  - `AD Instant Rewards` — LevelPlay rewarded-video instant grant + LevelPlay, Tapjoy, and Meta interstitial ad suppression.
+  - `Full IAP Unlock` — Java-side `AndroidStore` purchase, consume, acknowledge, and receipt verification bypasses.
+  - `PlayCore Bypass` — `PlayAssetDeliveryUnityWrapper` spoof to prevent splash-screen freezes on re-signed split bundles.
+  - `Native IAP Patch` — 12 static ARM64 hex patches in `lib/arm64-v8a/libil2cpp.so`.
+- **True Surf (`com.trueaxis.truesurf` v1.2.32)**:
+  - `Free IAP` — `GoogleBillingHelper` Java bypass + 3 static ARM64 native patches in `lib/arm64-v8a/libtrueaxis.so` (offline purchase verification, 999,999 clams, Perfect Storm, and Frequent Flyer unlocks).
+- **Swellnet (`com.app.swellnet` v5.3.1)**:
+  - `Unlock Premium` — 3-layer RevenueCat bypass (`CustomerInfoFactory`, `CommonKt`, and `RNPurchasesModule`) unlocking Swellnet Pro forecasts and HD cameras.
+- **Tooling & Documentation**:
+  - Zero-hardcode `LocalPatchRunner`, `scripts/patch-app.sh` end-to-end patch/sign/install workflow, `scripts/verify-anchors.py` native update checker, and detailed per-app guides under `apps/`.
