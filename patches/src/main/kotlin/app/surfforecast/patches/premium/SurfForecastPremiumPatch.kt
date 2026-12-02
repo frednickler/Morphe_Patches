@@ -142,10 +142,10 @@ val surfForecastPremiumPatch = bytecodePatch(
 // Constants & Smali Payload Builders
 // ---------------------------------------------------------------------------
 
-private const val PRIMARY_ENTITLEMENT = "pro"
+private const val PRIMARY_ENTITLEMENT = "membership"
 private const val PRODUCT_ID = "surf_pro_annual"
-private const val PREPAID_PRODUCT_ID = "swellnet_pro_000_1m"
-private const val TX_ID = "swellnet_tx_001"
+private const val PREPAID_PRODUCT_ID = "surf_pro_monthly"
+private const val TX_ID = "surfforecast_tx_001"
 private const val PURCHASE_ISO = "2024-01-01T00:00:00Z"
 private const val PURCHASE_MILLIS = "1704067200000.0"
 private const val EXPIRATION_ISO = "2099-01-01T00:00:00Z"
@@ -153,11 +153,12 @@ private const val EXPIRATION_MILLIS = "4070908800000.0"
 
 /**
  * Entitlement keys populated across `entitlements.all` and `entitlements.active`.
- * Swellnet's `getInAppEntitlementAsync` maps active purchases and checks `.includes("pro")`.
+ * Surf-Forecast's `toMembershipStatus` checks `customerInfo.entitlements.active["membership"]`.
  */
 private val ENTITLEMENT_ALIASES = listOf(
+    "membership",
+    "surf_pro",
     "pro",
-    "Swellnet Pro",
 )
 
 /**
@@ -284,7 +285,7 @@ private fun buildCustomerInfoJsonMutationSmali(bodyReg: String): String = """
     const-string v5, "$PRIMARY_ENTITLEMENT"
     invoke-virtual {v3, v5, v4}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
-    const-string v5, "swellnet_pro"
+    const-string v5, "surf_pro"
     invoke-virtual {v3, v5, v4}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
     const-string v5, "pro"

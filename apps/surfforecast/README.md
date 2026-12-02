@@ -9,7 +9,7 @@
 Surf-Forecast is a React Native (Hermes) app that manages Pro subscriptions and ad-free entitlements via **RevenueCat** (`com.revenuecat.purchases.*` + `RNPurchasesModule`).
 
 1. **Core JSON Layer (`CustomerInfoFactory`)**:
-   Injects active `"surf_pro"`, `"Surf-Forecast Pro"`, and `"pro"` entitlements (product `"surf_pro_annual"`, expiring `2099-01-01T00:00:00Z`) into every parsed `CustomerInfo` payload.
+   Injects active `"membership"`, `"surf_pro"`, and `"pro"` entitlements (matching `toMembershipStatus`'s `customerInfo.entitlements.active["membership"]` check, product `"surf_pro_annual"`, expiring `2099-01-01T00:00:00Z`) into every parsed `CustomerInfo` payload.
 2. **Hybrid Common Layer (`CommonKt`)**:
    Short-circuits `getCustomerInfo`, `restorePurchases`, `logIn`, `logOut`, `syncPurchases`, `getOfferings`, `syncAttributesAndOfferingsIfNeeded`, `getCurrentOfferingForPlacement`, `canMakePayments`, `purchasePackage`, `purchaseProduct`, and `purchaseSubscriptionOption`.
 3. **React Native Bridge Layer (`RNPurchasesModule`)**:
