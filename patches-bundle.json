@@ -1,6 +1,6 @@
 {
-  "created_at": "2026-12-02T00:00:00",
-  "description": "## [1.0.0](https://github.com/frednickler/Morphe_Patches/releases/tag/v1.0.0) (2026-12-02)\n\n### ✨ Initial Clean Release\n\n* **intothedead2:** AD Instant Rewards, Full IAP Unlock, PlayCore Bypass, and Native IAP Patch for v1.89.0\n* **truesurf:** Free IAP and Native Verifier Bypass for v1.2.32\n* **swellnet:** Unlock Premium (RevenueCat 3-layer bypass) for v5.3.1",
+  "created_at": "2026-12-02T02:02:17",
+  "description": "## 1.0.0 (2026-12-02)\n\n### ✨ New Features\n\n* initialize clean patches repository for Into the Dead 2, True Surf, and Swellnet ([69a87b0](https://github.com/frednickler/Morphe_Patches/commit/69a87b026ff5a2c68c54d0b082c7c49cb495107b))",
   "download_url": "https://github.com/frednickler/Morphe_Patches/releases/download/v1.0.0/patches-1.0.0.mpp",
   "signature_download_url": "",
   "version": "1.0.0"

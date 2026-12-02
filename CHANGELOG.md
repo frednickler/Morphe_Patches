@@ -1,3 +1,9 @@
+## 1.0.0 (2026-12-02)
+
+### ✨ New Features
+
+* initialize clean patches repository for Into the Dead 2, True Surf, and Swellnet ([69a87b0](https://github.com/frednickler/Morphe_Patches/commit/69a87b026ff5a2c68c54d0b082c7c49cb495107b))
+
 # Changelog
 
 All notable changes to this project will be documented in this file.
