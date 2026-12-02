@@ -1,3 +1,9 @@
+## [1.0.4](https://github.com/frednickler/Morphe_Patches/compare/v1.0.3...v1.0.4) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* merge standalone APKs, 16KB zipalign, and set extractNativeLibs=true ([14fa95e](https://github.com/frednickler/Morphe_Patches/commit/14fa95eff5dd52c9dc835732dfdd8375b43cf2fd))
+
 ## [1.0.3](https://github.com/frednickler/Morphe_Patches/compare/v1.0.2...v1.0.3) (2026-12-02)
 
 ### 🐛 Bug Fixes
