@@ -24,6 +24,7 @@ Each app has its own dedicated workspace folder under `apps/` containing full te
 | **Into the Dead 2** | `com.pikpok.dr2.play` | `1.89.0` | XAPK / ZIP | Instant Ad Rewards, Full IAP Unlock, PlayCore Bypass, Native IAP (`libil2cpp.so`) | [apps/intothedead2/README.md](apps/intothedead2/README.md) |
 | **True Surf** | `com.trueaxis.truesurf` | `1.2.32` | APKM | Free IAP + Subscriptions (`GoogleBillingHelper` + `libtrueaxis.so`) | [apps/truesurf/README.md](apps/truesurf/README.md) |
 | **Swellnet** | `com.app.swellnet` | `5.3.1` | XAPK | Unlock Swellnet Pro (`CustomerInfoFactory` + `CommonKt` + `RNPurchasesModule`) | [apps/swellnet/README.md](apps/swellnet/README.md) |
+| **Surfline** | `com.surfline.android` | `13.3.2` | APKM | Unlock Premium Plus (`EntitlementsManager`) | [apps/surfline/README.md](apps/surfline/README.md) |
 
 ---
 

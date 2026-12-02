@@ -75,6 +75,11 @@ registerLocalPatchRunnerTask(
     appLabel = "Swellnet",
     runnerMainClass = "app.swellnet.PatchRunnerKt"
 )
+registerLocalPatchRunnerTask(
+    taskName = "runSurflinePatchRunner",
+    appLabel = "Surfline",
+    runnerMainClass = "app.surfline.PatchRunnerKt"
+)
 
 kotlin {
     compilerOptions {
