@@ -1,3 +1,9 @@
+## [1.2.0](https://github.com/frednickler/Morphe_Patches/compare/v1.1.1...v1.2.0) (2026-12-02)
+
+### ✨ New Features
+
+* **surfline:** unlock PREMIUM_CAMS, CAMS, and FORECAST_CAMS without breaking forecasts ([b2a8ba7](https://github.com/frednickler/Morphe_Patches/commit/b2a8ba70364b1fce5593471c4c8c2122883a2306))
+
 ## [1.1.1](https://github.com/frednickler/Morphe_Patches/compare/v1.1.0...v1.1.1) (2026-12-02)
 
 ### 🐛 Bug Fixes
