@@ -64,9 +64,12 @@ Directly converts synthesized Java `HashMap` payloads into React Native `Writabl
 - `getOfferings`, `getCurrentOfferingForPlacement` -> resolves `Promise` with `Offerings` / `Offering` `WritableMap`
 - `purchasePackage`, `purchaseProduct`, `purchaseSubscriptionOption` -> resolves `Promise` with `PurchaseResult` (`customerInfo`, `productIdentifier`, `transaction`) `WritableMap`
 
-### Synthesized Entitlement Aliases
-All entitlement maps populate the following keys to remain resilient to minor JS entitlement-name checks:
-`Swellnet Pro`, `swellnet_pro`, `swellnet_pro_yearly`, `pro`, `premium`, `pro_access`, `pro_forecasts`, `cams`, `surf_forecasts`, `pro_subscription`, `subscriber`, `active`, `default`.
+### Synthesized Product & Entitlement Format
+Swellnet's Hermes bundle (`_getFormattedInAppPurchases` & `getInAppEntitlementAsync`) parses `productIdentifier` by splitting on `_` into 4 fields: `<brand>_<plan>_<price>_<period>`, where:
+- `<plan>` must equal `"pro"` (so `getInAppEntitlementAsync`'s `.includes("pro")` check returns `{ plan: "pro", status: "active" }`)
+- `<period>` must be one of `{"1w", "1m", "2m", "3m", "6m", "1y"}`
+
+Using `productIdentifier = "swellnet_pro_000_1y"` with active entitlement `"pro"` unlocks 16-day forecasts, HD live surfcams, and forecaster notes immediately on startup without tapping purchase.
 
 ---
 

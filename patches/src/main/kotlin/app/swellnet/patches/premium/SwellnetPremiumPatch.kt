@@ -139,9 +139,9 @@ val swellnetPremiumPatch = bytecodePatch(
 // Constants & Smali Payload Builders
 // ---------------------------------------------------------------------------
 
-private const val PRIMARY_ENTITLEMENT = "Swellnet Pro"
-private const val PRODUCT_ID = "swellnet_pro_yearly"
-private const val PREPAID_PRODUCT_ID = "swellnet_pro.prepaid_199_24"
+private const val PRIMARY_ENTITLEMENT = "pro"
+private const val PRODUCT_ID = "swellnet_pro_000_1y"
+private const val PREPAID_PRODUCT_ID = "swellnet_pro_000_1m"
 private const val TX_ID = "swellnet_tx_001"
 private const val PURCHASE_ISO = "2024-01-01T00:00:00Z"
 private const val PURCHASE_MILLIS = "1704067200000.0"
@@ -149,30 +149,20 @@ private const val EXPIRATION_ISO = "2099-01-01T00:00:00Z"
 private const val EXPIRATION_MILLIS = "4070908800000.0"
 
 /**
- * Entitlement keys populated across `entitlements.all` and `entitlements.active` so any
- * key lookup performed by Swellnet's Hermes bundle resolves to an active Pro entitlement.
+ * Entitlement keys populated across `entitlements.all` and `entitlements.active`.
+ * Swellnet's `getInAppEntitlementAsync` maps active purchases and checks `.includes("pro")`.
  */
 private val ENTITLEMENT_ALIASES = listOf(
-    "Swellnet Pro",
-    "swellnet_pro",
-    "swellnet_pro_yearly",
     "pro",
-    "premium",
-    "pro_access",
-    "pro_forecasts",
-    "cams",
-    "surf_forecasts",
-    "pro_subscription",
-    "subscriber",
-    "active",
-    "default",
+    "Swellnet Pro",
 )
 
+/**
+ * Valid Swellnet product identifiers matching `_getFormattedInAppPurchases` parser format:
+ * `<brand>_<plan>_<price>_<period>` where `<plan> == "pro"` and `<period> in {1w,1m,2m,3m,6m,1y}`.
+ */
 private val SUBSCRIPTION_ALIASES = listOf(
     PRODUCT_ID,
-    PREPAID_PRODUCT_ID,
-    "swellnet_pro",
-    "pro",
 )
 
 /**
@@ -405,6 +395,13 @@ private fun buildCustomerInfoMapInV5Smali(): String {
         """
         const-string v0, "$key"
         invoke-virtual {v6, v0, v2}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+        """.trimIndent()
+    }
+
+    val expDatePuts = SUBSCRIPTION_ALIASES.joinToString("\n") { key ->
+        """
+        const-string v0, "$key"
+        invoke-virtual {v9, v0, v1}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
         """.trimIndent()
     }
 
@@ -657,38 +654,34 @@ private fun buildCustomerInfoMapInV5Smali(): String {
         # allExpirationDates / allExpirationDatesMillis
         new-instance v9, Ljava/util/HashMap;
         invoke-direct {v9}, Ljava/util/HashMap;-><init>()V
-        const-string v0, "$PRODUCT_ID"
         const-string v1, "$EXPIRATION_ISO"
-        invoke-virtual {v9, v0, v1}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+        $expDatePuts
         const-string v0, "allExpirationDates"
         invoke-virtual {v5, v0, v9}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 
         new-instance v9, Ljava/util/HashMap;
         invoke-direct {v9}, Ljava/util/HashMap;-><init>()V
-        const-string v0, "$PRODUCT_ID"
         const-wide v10, $EXPIRATION_MILLIS
         invoke-static {v10, v11}, Ljava/lang/Double;->valueOf(D)Ljava/lang/Double;
         move-result-object v1
-        invoke-virtual {v9, v0, v1}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+        $expDatePuts
         const-string v0, "allExpirationDatesMillis"
         invoke-virtual {v5, v0, v9}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 
         # allPurchaseDates / allPurchaseDatesMillis
         new-instance v9, Ljava/util/HashMap;
         invoke-direct {v9}, Ljava/util/HashMap;-><init>()V
-        const-string v0, "$PRODUCT_ID"
         const-string v1, "$PURCHASE_ISO"
-        invoke-virtual {v9, v0, v1}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+        $expDatePuts
         const-string v0, "allPurchaseDates"
         invoke-virtual {v5, v0, v9}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 
         new-instance v9, Ljava/util/HashMap;
         invoke-direct {v9}, Ljava/util/HashMap;-><init>()V
-        const-string v0, "$PRODUCT_ID"
         const-wide v10, $PURCHASE_MILLIS
         invoke-static {v10, v11}, Ljava/lang/Double;->valueOf(D)Ljava/lang/Double;
         move-result-object v1
-        invoke-virtual {v9, v0, v1}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+        $expDatePuts
         const-string v0, "allPurchaseDatesMillis"
         invoke-virtual {v5, v0, v9}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 
