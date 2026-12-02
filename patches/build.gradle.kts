@@ -80,6 +80,11 @@ registerLocalPatchRunnerTask(
     appLabel = "Surfline",
     runnerMainClass = "app.surfline.PatchRunnerKt"
 )
+registerLocalPatchRunnerTask(
+    taskName = "runSurfForecastPatchRunner",
+    appLabel = "Surf-Forecast",
+    runnerMainClass = "app.surfforecast.PatchRunnerKt"
+)
 
 kotlin {
     compilerOptions {

@@ -25,6 +25,7 @@ Each app has its own dedicated workspace folder under `apps/` containing full te
 | **True Surf** | `com.trueaxis.truesurf` | `1.2.32` | APKM | Free IAP + Subscriptions (`GoogleBillingHelper` + `libtrueaxis.so`) | [apps/truesurf/README.md](apps/truesurf/README.md) |
 | **Swellnet** | `com.app.swellnet` | `5.3.1` | XAPK | Unlock Swellnet Pro (`CustomerInfoFactory` + `CommonKt` + `RNPurchasesModule`) | [apps/swellnet/README.md](apps/swellnet/README.md) |
 | **Surfline** | `com.surfline.android` | `13.3.2` | APKM | Ad-Free & Premium Cams (`EntitlementsManager`) | [apps/surfline/README.md](apps/surfline/README.md) |
+| **Surf-Forecast** | `com.snowfore.surfforecast.com` | `3.0.2` | XAPK | Unlock Pro + Ad-Free (`CustomerInfoFactory` + `CommonKt` + `RNPurchasesModule`) | [apps/surfforecast/README.md](apps/surfforecast/README.md) |
 
 ---
 
