@@ -1,3 +1,9 @@
+## [1.0.3](https://github.com/frednickler/Morphe_Patches/compare/v1.0.2...v1.0.3) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* **swellnet:** use valid 4-part productIdentifier swellnet_pro_000_1y so Swellnet Pro unlocks ([db9ffa2](https://github.com/frednickler/Morphe_Patches/commit/db9ffa2ee2171945b14fcde6687fd5be913e8c32))
+
 ## [1.0.2](https://github.com/frednickler/Morphe_Patches/compare/v1.0.1...v1.0.2) (2026-12-02)
 
 ### 🐛 Bug Fixes
