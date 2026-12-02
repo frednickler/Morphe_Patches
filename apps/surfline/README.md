@@ -6,11 +6,12 @@
 - **Bundle Type**: `.apkm` (multi-split bundle: `base.apk` + `split_config.arm64_v8a.apk` + density + locale splits)
 
 ## How the Patch Works
-Surfline is a native Kotlin/Android app that manages Premium / Premium Plus entitlements through its internal `EntitlementsManager` (`Lw53;` in v13.3.2).
+Surfline validates 16-day forecasts and Smart Cam insights **server-side** via your account's OAuth token (`services.surfline.com`), so spoofing the global Premium tier causes the server to reject forecast requests (`days=16`).
 
-1. **`GetSubscriptionTierFingerprint`** matches `EntitlementsManager.getSubscriptionTier()` (`Lw53;.e()Ltp;` in v13.3.2) using unobfuscated entitlement strings (`"sl_premium_plus"`, `"com.surfline.android"`).
-2. **`surflinePremiumPatch`** locates the `sget-object` instruction for the `"sl_premium_plus"` enum (`Ltp;.a:Ltp;` in v13.3.2) and returns it immediately at index `0`, causing `isPremium()`, `isFree()`, forecast day-count checks, and ad-free flags to evaluate as **Premium Plus**.
-3. **`extractNativeLibsPatch`** sets `android:extractNativeLibs="true"` in `AndroidManifest.xml` for 16 KB page-size device compatibility.
+Instead, **Ad-Free Cams & UI** patches only client-side ad and paywall gates in `EntitlementsManager` (`Lw53;` in v13.3.2):
+1. **`AdFreeCamAccessFingerprint`** (`Lw53;#h` in v13.3.2): returns `true`, removing pre-roll video ads on live surf cams.
+2. **`FeatureAccessFingerprint`** (`Lw53;#g` in v13.3.2): returns `false` for `HOME_SUPERHEADER_AD`, `HOME_BANNER_AD`, `BRAND_PARTNERS_FOOTER`, `CAM_PREVIEW_PAYWALL`, and `FREEMIUM_FORECASTER_CONTENT_PAYWALL`, while leaving forecast day counts and server-gated entitlements untouched so 5-day forecasts and spot data load normally.
+3. **`extractNativeLibsPatch`**: sets `android:extractNativeLibs="true"` in `AndroidManifest.xml` for 16 KB page-size device compatibility.
 
 ## Local Patch & Install
 ```bash
@@ -20,4 +21,4 @@ Surfline is a native Kotlin/Android app that manages Premium / Premium Plus enti
 
 ## Updating for a New Surfline Version
 1. Update `TARGET_VERSION` in `patches/src/main/kotlin/app/surfline/patches/shared/Constants.kt`.
-2. Run `./scripts/patch-app.sh surfline --input /path/to/new_surfline.apkm` — because `GetSubscriptionTierFingerprint` matches unobfuscated strings, it survives R8 class/method renaming.
+2. Run `./scripts/patch-app.sh surfline --input /path/to/new_surfline.apkm` — both fingerprints match unobfuscated log strings and enum names (`Enum.name()`), so they survive R8 renaming.

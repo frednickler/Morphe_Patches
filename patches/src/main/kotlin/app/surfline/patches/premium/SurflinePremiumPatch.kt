@@ -1,27 +1,31 @@
 package app.surfline.patches.premium
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.util.returnEarly
 import app.shared.extractNativeLibsPatch
 import app.surfline.patches.shared.Constants.COMPATIBILITY_SURFLINE
-import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 
 /**
- * **Surfline — Premium Plus Unlock (`com.surfline.android` v13.3.2)**
+ * **Surfline — Ad-Free Cams & UI (`com.surfline.android` v13.3.2)**
  *
- * Surfline gates client-side Premium features (16-day forecasts, ad-free cams, premium UI)
- * through `EntitlementsManager.getSubscriptionTier()` (`Lw53;.e()Ltp;` in v13.3.2).
+ * Surfline validates 16-day forecasts and Smart Cam insights server-side via the user's OAuth
+ * token, so spoofing the global Premium Plus tier breaks the Forecast tab (`days=16` is rejected
+ * by `services.surfline.com`).
  *
- * By locating the `"sl_premium_plus"` enum value (`sget-object` in that method) and returning
- * it immediately at index `0`, all downstream entitlement checks (`isPremium()`, `isFree()`,
- * forecast day counts, ad-free flags) evaluate as **Premium Plus**.
+ * Instead, this patch targets only client-side ad and paywall gates in `EntitlementsManager`:
+ * 1. **`AdFreeCamAccessFingerprint` (`Lw53;#h` in v13.3.2)**:
+ *    Always returns `true`, removing pre-roll video ads on live surf cams.
+ * 2. **`FeatureAccessFingerprint` (`Lw53;#g` in v13.3.2)**:
+ *    Returns `false` for client-side ad placements and preview paywalls (`HOME_SUPERHEADER_AD`,
+ *    `HOME_BANNER_AD`, `BRAND_PARTNERS_FOOTER`, `CAM_PREVIEW_PAYWALL`,
+ *    `FREEMIUM_FORECASTER_CONTENT_PAYWALL`), while leaving forecast day counts and server-gated
+ *    entitlements untouched so the 5-day forecast and spot data load normally.
  */
 @Suppress("unused")
 val surflinePremiumPatch = bytecodePatch(
-    name = "Unlock Premium",
-    description = "Unlocks Surfline Premium Plus client-side features (16-day forecasts, ad-free cams, premium UI).",
+    name = "Ad-Free Cams & UI",
+    description = "Removes pre-roll surf cam ads, home ad banners, and client-side cam preview paywalls while keeping forecasts working.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_SURFLINE)
@@ -29,20 +33,55 @@ val surflinePremiumPatch = bytecodePatch(
     dependsOn(extractNativeLibsPatch)
 
     execute {
-        val method = GetSubscriptionTierFingerprint.method
-        val sgetInsn = method.implementation?.instructions?.firstOrNull {
-            it.opcode == Opcode.SGET_OBJECT
-        } as? ReferenceInstruction
-            ?: throw PatchException("Could not locate Premium Plus enum sget-object in ${method.definingClass}#${method.name}")
+        // 1. Grant ad-free cam access (removes pre-roll video ads on live cams).
+        val adFreeMethod = AdFreeCamAccessFingerprint.method
+        adFreeMethod.returnEarly(true)
+        println("[Surfline] Patched ${adFreeMethod.definingClass}#${adFreeMethod.name} -> return true (AdFreeCamAccess)")
 
-        val premiumPlusEnumRef = sgetInsn.reference.toString()
-        method.addInstructions(
+        // 2. Disable client-side ad banners & cam preview paywalls by feature enum name.
+        val featureMethod = FeatureAccessFingerprint.method
+        featureMethod.addInstructionsWithLabels(
             0,
             """
-            sget-object v0, $premiumPlusEnumRef
-            return-object v0
+            if-eqz p1, :surfline_feature_continue
+            invoke-virtual {p1}, Ljava/lang/Enum;->name()Ljava/lang/String;
+            move-result-object v0
+
+            const-string v1, "HOME_SUPERHEADER_AD"
+            invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+            move-result v1
+            if-nez v1, :surfline_feature_disable
+
+            const-string v1, "HOME_BANNER_AD"
+            invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+            move-result v1
+            if-nez v1, :surfline_feature_disable
+
+            const-string v1, "BRAND_PARTNERS_FOOTER"
+            invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+            move-result v1
+            if-nez v1, :surfline_feature_disable
+
+            const-string v1, "CAM_PREVIEW_PAYWALL"
+            invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+            move-result v1
+            if-nez v1, :surfline_feature_disable
+
+            const-string v1, "FREEMIUM_FORECASTER_CONTENT_PAYWALL"
+            invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+            move-result v1
+            if-nez v1, :surfline_feature_disable
+
+            goto :surfline_feature_continue
+
+            :surfline_feature_disable
+            const/4 v0, 0x0
+            return v0
+
+            :surfline_feature_continue
+            nop
             """.trimIndent(),
         )
-        println("[Surfline] Patched ${method.definingClass}#${method.name} to return $premiumPlusEnumRef")
+        println("[Surfline] Patched ${featureMethod.definingClass}#${featureMethod.name} to disable ads & client-side paywalls")
     }
 }
