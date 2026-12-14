@@ -43,7 +43,7 @@ Direct URL: **https://morphe.software/add-source?github=frednickler/Morphe_Patch
 ## 🩹 Patches List
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.3.1](https://github.com/frednickler/Morphe_Patches/releases/tag/v1.3.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;8 patches total
+> **[v1.4.0](https://github.com/frednickler/Morphe_Patches/releases/tag/v1.4.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;9 patches total
 <details open>
 <summary>📦 Into the Dead 2&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
 <br>
@@ -119,6 +119,21 @@ Direct URL: **https://morphe.software/add-source?github=frednickler/Morphe_Patch
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Unlock Premium](#unlock-premium) | Unlocks Swellnet Pro / Premium surf forecasts, high-definition camera feeds, and removes ads. |  |
+
+</details>
+
+<details open>
+<summary>📦 Stab Premium&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 5.2 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Unlock Premium & Remove Ads](#unlock-premium-remove-ads) | Unlocks Stab Premium articles and videos, removes free-view limits, and disables banner/video ads. |  |
 
 </details>
 
