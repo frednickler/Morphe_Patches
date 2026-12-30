@@ -27,6 +27,7 @@ Each app has its own dedicated workspace folder under `apps/` containing full te
 | **Surfline** | `com.surfline.android` | `13.3.2` | APKM | Ad-Free & Premium Cams (`EntitlementsManager`) | [apps/surfline/README.md](apps/surfline/README.md) |
 | **Surf-Forecast** | `com.snowfore.surfforecast.com` | `3.0.2` | XAPK | Unlock Pro + Ad-Free (`CustomerInfoFactory` + `CommonKt` + `RNPurchasesModule`) | [apps/surfforecast/README.md](apps/surfforecast/README.md) |
 | **Stab Premium (StabMag)** | `com.maz.combo3891` | `5.2` | XAPK | Unlock Premium & Remove Ads (`PurchaseHelper` + `BaseClass` + `GenericUtilsKt`) | [apps/stabmag/README.md](apps/stabmag/README.md) |
+| **ASR Voice Recorder** | `com.nll.asr` | `555-arm64-v8a` | APK | Unlock Pro, Remove Ads & Telemetry (`BillingPreferences` + Manifest Privacy) | [apps/asr/README.md](apps/asr/README.md) |
 
 ---
 
