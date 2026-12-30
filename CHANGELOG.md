@@ -1,3 +1,9 @@
+## [1.5.0](https://github.com/frednickler/Morphe_Patches/compare/v1.4.0...v1.5.0) (2026-12-30)
+
+### ✨ New Features
+
+* **asr:** add ASR Voice Recorder (com.nll.asr 555) Pro, Ad-Free & Telemetry removal patch ([8c44559](https://github.com/frednickler/Morphe_Patches/commit/8c4455943caec2287483525498a2ddf09cc5853f))
+
 ## [1.4.0](https://github.com/frednickler/Morphe_Patches/compare/v1.3.1...v1.4.0) (2026-12-14)
 
 ### ✨ New Features

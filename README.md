@@ -44,7 +44,7 @@ Direct URL: **https://morphe.software/add-source?github=frednickler/Morphe_Patch
 ## 🩹 Patches List
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.4.0](https://github.com/frednickler/Morphe_Patches/releases/tag/v1.4.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;9 patches total
+> **[v1.5.0](https://github.com/frednickler/Morphe_Patches/releases/tag/v1.5.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;11 patches total
 <details open>
 <summary>📦 Into the Dead 2&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
 <br>
@@ -75,6 +75,22 @@ Direct URL: **https://morphe.software/add-source?github=frednickler/Morphe_Patch
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Ad-Free & Premium Cams](#ad-free-premium-cams) | Unlocks Premium surf cams, removes pre-roll cam ads and home ad banners, and keeps forecasts working. |  |
+
+</details>
+
+<details open>
+<summary>📦 ASR Voice Recorder&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 555-arm64-v8a |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Disable Telemetry & Ad ID](#disable-telemetry-ad-id) | Disables Firebase Analytics, Crashlytics, Sessions, and Ad ID permissions in AndroidManifest.xml. |  |
+| [Unlock Pro, Remove Ads & Telemetry](#unlock-pro-remove-ads-telemetry) | Unlocks all ASR Pro features (Lifetime), removes ads, disables Firebase/Crashlytics telemetry, and bypasses signature tamper checks. |  |
 
 </details>
 

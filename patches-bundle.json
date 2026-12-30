@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-14T03:57:38",
-  "description": "## [1.4.0](https://github.com/frednickler/Morphe_Patches/compare/v1.3.1...v1.4.0) (2026-12-14)\n\n### ✨ New Features\n\n* **stabmag:** add Stab Premium (com.maz.combo3891 5.2) Unlock Premium & Remove Ads patch ([b7ae70c](https://github.com/frednickler/Morphe_Patches/commit/b7ae70cf23e8ff6648eaef0255e9761ead2f5c2c))",
-  "download_url": "https://github.com/frednickler/Morphe_Patches/releases/download/v1.4.0/patches-1.4.0.mpp",
+  "created_at": "2026-12-30T10:38:33",
+  "description": "## [1.5.0](https://github.com/frednickler/Morphe_Patches/compare/v1.4.0...v1.5.0) (2026-12-30)\n\n### ✨ New Features\n\n* **asr:** add ASR Voice Recorder (com.nll.asr 555) Pro, Ad-Free & Telemetry removal patch ([8c44559](https://github.com/frednickler/Morphe_Patches/commit/8c4455943caec2287483525498a2ddf09cc5853f))",
+  "download_url": "https://github.com/frednickler/Morphe_Patches/releases/download/v1.5.0/patches-1.5.0.mpp",
   "signature_download_url": "",
-  "version": "1.4.0"
+  "version": "1.5.0"
 }
