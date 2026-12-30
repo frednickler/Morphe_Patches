@@ -44,7 +44,7 @@ Direct URL: **https://morphe.software/add-source?github=frednickler/Morphe_Patch
 ## 🩹 Patches List
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.5.0](https://github.com/frednickler/Morphe_Patches/releases/tag/v1.5.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;11 patches total
+> **[v1.5.1](https://github.com/frednickler/Morphe_Patches/releases/tag/v1.5.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;11 patches total
 <details open>
 <summary>📦 Into the Dead 2&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
 <br>
