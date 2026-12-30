@@ -16,15 +16,6 @@ private val DISABLED_PERMISSIONS = setOf(
     "android.permission.ACCESS_ADSERVICES_AD_ID",
 )
 
-private val DISABLED_FIREBASE_REGISTRARS = setOf(
-    "com.google.firebase.components:com.google.firebase.crashlytics.CrashlyticsRegistrar",
-    "com.google.firebase.components:com.google.firebase.analytics.connector.internal.AnalyticsConnectorRegistrar",
-    "com.google.firebase.components:com.google.firebase.sessions.FirebaseSessionsRegistrar",
-    "com.google.firebase.components:com.google.firebase.messaging.FirebaseMessagingRegistrar",
-    "com.google.firebase.components:com.google.firebase.installations.FirebaseInstallationsRegistrar",
-    "com.google.firebase.components:com.google.firebase.appcheck.FirebaseAppCheckRegistrar",
-)
-
 private val FIREBASE_DISABLE_METADATA = mapOf(
     "firebase_analytics_collection_deactivated" to "true",
     "firebase_analytics_collection_enabled" to "false",
@@ -62,20 +53,17 @@ internal val asrDisableTelemetryManifestPatch = resourcePatch(
             }
             toRemovePerms.forEach { it.parentNode?.removeChild(it) }
 
-            // Remove Firebase telemetry ComponentDiscoveryService registrars and update flags.
+            // Disable Firebase Analytics/Crashlytics/Messaging collection via meta-data flags
+            // (keep ComponentDiscoveryService registrars intact so getInstance() never throws).
             val metaNodes = doc.getElementsByTagName("meta-data")
-            val toRemoveMeta = mutableListOf<Element>()
             val existingMeta = mutableMapOf<String, Element>()
             for (i in 0 until metaNodes.length) {
                 val el = metaNodes.item(i) as? Element ?: continue
                 val name = el.getAttribute("android:name")
-                if (name in DISABLED_FIREBASE_REGISTRARS) {
-                    toRemoveMeta += el
-                } else if (name in FIREBASE_DISABLE_METADATA) {
+                if (name in FIREBASE_DISABLE_METADATA) {
                     existingMeta[name] = el
                 }
             }
-            toRemoveMeta.forEach { it.parentNode?.removeChild(it) }
 
             val application = doc.getElementsByTagName("application").item(0) as? Element
                 ?: manifest
